@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Park &amp; Evade</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="600"></canvas>
+
+    <div id="overlay" class="screen">
+      <div class="panel">
+        <h1>PARK &amp; EVADE</h1>
+        <p class="tagline">Sneak your car into the parking spot before the cops catch you.</p>
+        <div class="howto">
+          <div><b>Drive:</b> Arrow keys / WASD</div>
+          <div><b>Brake / Reverse:</b> Down / S</div>
+          <div><b>Handbrake:</b> Space</div>
+          <div><b>Pause:</b> P / Esc</div>
+        </div>
+        <p class="tagline small">Get inside the dashed <span class="p-badge">P</span> zone, line up straight, and hold still for a second. Avoid the police cone of detection and don't crash into parked cars. Each level gives you less time, faster cops, and a tighter spot.</p>
+        <button id="startBtn">Start Game</button>
+      </div>
+    </div>
+
+    <div id="pauseOverlay" class="screen hidden">
+      <div class="panel">
+        <h1>PAUSED</h1>
+        <button id="resumeBtn">Resume</button>
+      </div>
+    </div>
+
+    <div id="levelCompleteOverlay" class="screen hidden">
+      <div class="panel">
+        <h1>LEVEL CLEAR</h1>
+        <p id="levelCompleteStats" class="tagline"></p>
+        <button id="nextLevelBtn">Next Level</button>
+      </div>
+    </div>
+
+    <div id="bustedOverlay" class="screen hidden">
+      <div class="panel">
+        <h1 id="bustedTitle">BUSTED!</h1>
+        <p id="bustedStats" class="tagline"></p>
+        <button id="retryBtn">Try Again</button>
+      </div>
+    </div>
+
+    <div id="gameOverOverlay" class="screen hidden">
+      <div class="panel">
+        <h1>GAME OVER</h1>
+        <p id="finalStats" class="tagline"></p>
+        <button id="restartBtn">Restart</button>
+      </div>
+    </div>
+
+    <div id="touchControls">
+      <div class="tc-left">
+        <button id="tc-left" class="tc-btn">◀</button>
+        <button id="tc-right" class="tc-btn">▶</button>
+      </div>
+      <div class="tc-right">
+        <button id="tc-brake" class="tc-btn">▼</button>
+        <button id="tc-gas" class="tc-btn">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
