@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flag Quiz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🌍 Flag Quiz</h1>
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Score</span><span id="score" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Streak</span><span id="streak" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Best</span><span id="best" class="stat-value">0</span></div>
+      </div>
+    </header>
+
+    <main id="game-screen">
+      <div class="progress-row">
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <span id="question-count">Question 1 / 10</span>
+      </div>
+
+      <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+
+      <div class="flag-card">
+        <div id="flag-display" class="flag-display"></div>
+      </div>
+
+      <p class="prompt">Which country does this flag belong to?</p>
+
+      <div id="options" class="options"></div>
+
+      <div id="feedback" class="feedback"></div>
+    </main>
+
+    <section id="end-screen" class="end-screen hidden">
+      <h2>Quiz Complete!</h2>
+      <p id="final-score" class="final-score"></p>
+      <p id="final-message" class="final-message"></p>
+      <button id="play-again" class="btn primary">Play Again</button>
+    </section>
+
+    <section id="start-screen" class="start-screen">
+      <h2>How well do you know your flags?</h2>
+      <p>Answer 10 multiple-choice questions. Answer fast for a time bonus!</p>
+      <div class="options-select">
+        <label for="length-select">Quiz length</label>
+        <select id="length-select">
+          <option value="10">10 questions</option>
+          <option value="20">20 questions</option>
+          <option value="30">30 questions</option>
+        </select>
+      </div>
+      <button id="start-btn" class="btn primary">Start Quiz</button>
+    </section>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
