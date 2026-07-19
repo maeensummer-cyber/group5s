@@ -1,0 +1,666 @@
+<style>
+:root {
+  --bg: #0a0708;
+  --panel: rgba(20, 14, 16, 0.78);
+  --ink: #c9bfb6;
+  --ink-dim: #6f655f;
+  --blood: #8a1c22;
+  --blood-bright: #c02a2f;
+  --ember: #e0a04a;
+  --line: #2a2022;
+  --good: #6fae7a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Georgia", "Times New Roman", serif;
+  overflow: hidden;
+}
+body {
+  background: radial-gradient(120% 90% at 50% -10%, #1a1012 0%, #0a0708 55%, #050303 100%);
+}
+
+/* ---- atmosphere overlays ---- */
+.vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%);
+}
+.flicker {
+  position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: rgba(224, 160, 74, 0.03); animation: flicker 4s infinite;
+}
+@keyframes flicker {
+  0%,100% { opacity: 0.4; } 8% { opacity: 0.1; } 10% { opacity: 0.6; }
+  20% { opacity: 0.2; } 50% { opacity: 0.5; } 52% { opacity: 0.05; }
+  54% { opacity: 0.5; } 70% { opacity: 0.3; }
+}
+
+.app {
+  position: relative; z-index: 1; height: 100%;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+
+.screen {
+  width: 100%; max-width: 560px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 30px 28px;
+  box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.6);
+  backdrop-filter: blur(2px); animation: fadein 1s ease;
+}
+.screen.wide { max-width: 720px; }
+.hidden { display: none !important; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- typography ---- */
+.title {
+  font-size: 2.3rem; line-height: 1.05; text-align: center; letter-spacing: 2px;
+  text-shadow: 0 0 18px rgba(192,42,47,0.35); margin-bottom: 16px;
+  animation: breathe 6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { text-shadow: 0 0 18px rgba(192,42,47,0.25); }
+  50% { text-shadow: 0 0 26px rgba(192,42,47,0.55); }
+}
+.tagline { text-align: center; margin-bottom: 16px; font-style: italic; }
+.dim { color: var(--ink-dim); }
+
+.rules {
+  list-style: none; margin: 0 auto 6px; max-width: 420px;
+  font-size: 0.95rem; line-height: 1.9; color: var(--ink);
+}
+.rules li { padding-left: 20px; position: relative; }
+.rules li::before { content: "†"; position: absolute; left: 2px; color: var(--blood); }
+
+.difficulty { margin: 22px 0 8px; text-align: center; }
+.difficulty .label {
+  display: block; font-size: 0.8rem; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--ink-dim); margin-bottom: 12px;
+}
+.diff-buttons { display: flex; gap: 10px; justify-content: center; }
+
+.btn {
+  font-family: inherit; cursor: pointer; background: rgba(40,26,28,0.6);
+  color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
+  padding: 12px 18px; font-size: 1rem; letter-spacing: 1px; transition: all 0.25s ease;
+}
+.btn:hover { border-color: var(--blood); color: #fff; box-shadow: 0 0 14px rgba(138,28,34,0.4); }
+.btn.diff.selected { border-color: var(--blood-bright); background: rgba(138,28,34,0.25); color: #fff; }
+
+.btn.primary {
+  display: block; width: 100%; margin: 20px auto 4px;
+  background: linear-gradient(180deg, rgba(138,28,34,0.4), rgba(60,14,16,0.5));
+  border-color: var(--blood); padding: 15px; font-size: 1.1rem;
+  letter-spacing: 3px; text-transform: uppercase;
+}
+.btn.primary:hover { background: linear-gradient(180deg, rgba(192,42,47,0.55), rgba(80,16,18,0.6)); }
+
+/* ---- HUD ---- */
+.hud { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.candle { display: flex; align-items: center; gap: 10px; flex: 1; max-width: 320px; }
+.flame { font-size: 1.4rem; filter: drop-shadow(0 0 8px var(--ember)); animation: sway 1.6s ease-in-out infinite; }
+@keyframes sway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.candle-bar { flex: 1; height: 8px; background: #1a1012; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.candle-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blood), var(--ember)); transition: width 1s linear; }
+.candle-fill.low { background: var(--blood-bright); animation: pulse 0.6s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+.hud-right { text-align: right; }
+.room-name { display: block; font-size: 1.02rem; letter-spacing: 1px; }
+.keys { font-size: 0.95rem; color: var(--ember); }
+
+/* ---- stage / canvas ---- */
+.stage {
+  display: flex; justify-content: center; align-items: center;
+  background: #000; border: 1px solid var(--line); border-radius: 4px;
+  overflow: hidden; box-shadow: inset 0 0 60px rgba(0,0,0,0.9);
+}
+#board { display: block; max-width: 100%; image-rendering: auto; }
+.stage.shake { animation: shake 0.4s; }
+@keyframes shake {
+  0%,100% { transform: translate(0,0); }
+  20% { transform: translate(-6px, 4px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(5px, 3px); }
+}
+
+.whisper {
+  text-align: center; margin-top: 12px; font-style: italic;
+  color: var(--ink-dim); font-size: 0.85rem; min-height: 1.4em;
+  opacity: 0; transition: opacity 1.2s ease; letter-spacing: 1px;
+}
+.whisper.show { opacity: 0.75; }
+
+/* ---- JUMPSCARE ---- */
+.jumpscare {
+  position: fixed; inset: 0; z-index: 50;
+  display: none; align-items: center; justify-content: center;
+  background: #000;
+}
+.jumpscare.active { display: flex; animation: scareFlash 0.12s steps(2) 4; }
+@keyframes scareFlash {
+  0% { background: #000; } 50% { background: #3a0004; } 100% { background: #000; }
+}
+.scare-face {
+  font-size: 46vh; line-height: 1;
+  filter: drop-shadow(0 0 40px #c02a2f) saturate(1.4);
+  animation: scareZoom 0.5s ease-out;
+}
+@keyframes scareZoom {
+  0% { transform: scale(0.2) rotate(-8deg); opacity: 0; }
+  30% { transform: scale(1.25) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* ---- endings ---- */
+.ending { text-align: center; font-size: 2.1rem; letter-spacing: 2px; margin-bottom: 18px; }
+.ending.good { color: var(--good); text-shadow: 0 0 20px rgba(111,174,122,0.5); }
+.ending.bad { color: var(--blood-bright); text-shadow: 0 0 24px rgba(192,42,47,0.6); animation: breathe 3s infinite; }
+.ending-text { text-align: center; line-height: 1.7; font-style: italic; margin-bottom: 14px; }
+
+@media (max-width: 520px) {
+  .title { font-size: 1.8rem; }
+  .screen { padding: 24px 18px; }
+}
+
+</style>
+
+  <div class="vignette"></div>
+  <div class="flicker"></div>
+
+  <!-- Full-screen jumpscare overlay -->
+  <div id="jumpscare" class="jumpscare">
+    <div class="scare-face">👹</div>
+  </div>
+
+  <div class="app">
+    <!-- ===================== START SCREEN ===================== -->
+    <section id="start-screen" class="screen">
+      <h1 class="title">Escape the<br />Whispering Castle</h1>
+      <p class="tagline">You wake in the dungeons. The only way out is up — and through the dark.</p>
+
+      <ul class="rules">
+        <li><b>Move</b> with the <b>arrow keys</b> (or WASD).</li>
+        <li>Collect <b>every key 🔑</b> to unlock the gate <b>🚪</b>.</li>
+        <li>Your torch lights only a few steps. Beyond it — anything.</li>
+        <li>Don't let the <b>ghosts 👻</b> touch you.</li>
+      </ul>
+
+      <div class="difficulty">
+        <span class="label">Choose your dread</span>
+        <div class="diff-buttons">
+          <button class="btn diff" data-mult="1.4">Uneasy</button>
+          <button class="btn diff selected" data-mult="1">Haunted</button>
+          <button class="btn diff" data-mult="0.7">Cursed</button>
+        </div>
+      </div>
+
+      <button id="begin-btn" class="btn primary">Enter the Castle</button>
+    </section>
+
+    <!-- ===================== GAME SCREEN ===================== -->
+    <main id="game-screen" class="screen wide hidden">
+      <header class="hud">
+        <div class="candle">
+          <span class="flame" id="flame">🔥</span>
+          <div class="candle-bar"><div id="candle-fill" class="candle-fill"></div></div>
+        </div>
+        <div class="hud-right">
+          <span id="room-name" class="room-name">The Lower Dungeon</span>
+          <span id="key-count" class="keys">🔑 0 / 0</span>
+        </div>
+      </header>
+
+      <div class="stage" id="stage">
+        <canvas id="board"></canvas>
+      </div>
+
+      <div class="whisper" id="whisper"></div>
+    </main>
+
+    <!-- ===================== END SCREENS ===================== -->
+    <section id="win-screen" class="screen hidden">
+      <h2 class="ending good">You Escaped</h2>
+      <p id="win-text" class="ending-text"></p>
+      <button class="btn primary" onclick="location.reload()">Play Again</button>
+    </section>
+
+    <section id="lose-screen" class="screen hidden">
+      <h2 class="ending bad">Caught</h2>
+      <p id="lose-text" class="ending-text"></p>
+      <button class="btn primary" onclick="location.reload()">Try Again</button>
+    </section>
+  </div>
+
+<script>
+/* ==========================================================================
+   The Whispering Manor — castle levels
+   Legend:  # wall   . floor   P player start   E exit gate
+            K key     G ghost start
+   Every floor tile in these maps is reachable (open pillar layout).
+   ========================================================================== */
+
+const LEVELS = [
+  {
+    name: "The Lower Dungeon",
+    ghostSpeed: 520,   // ms per ghost step (lower = faster)
+    candle: 100,       // seconds of torchlight
+    map: [
+      "###################",
+      "#P..K............E#",
+      "#.###.###.###.###.#",
+      "#.......G.........#",
+      "#.###.###.###.###.#",
+      "#..K..............#",
+      "#.###.###.###.###.#",
+      "#.........G.......#",
+      "#.###.###.###.###.#",
+      "#............K....#",
+      "#.###.###.###.###.#",
+      "#................K#",
+      "###################",
+    ],
+  },
+  {
+    name: "The Haunted Halls",
+    ghostSpeed: 400,
+    candle: 110,
+    map: [
+      "###################",
+      "#P....K.....K....E#",
+      "#.###.###.###.###.#",
+      "#....G......G.....#",
+      "#.###.###.###.###.#",
+      "#K................#",
+      "#.###.###.###.###.#",
+      "#........G........#",
+      "#.###.###.###.###.#",
+      "#.....K.....K.....#",
+      "#.###.###.###.###.#",
+      "#G..............K.#",
+      "###################",
+    ],
+  },
+];
+
+const CAUGHT_LINES = [
+  "Cold hands close around you. The last thing you see is its smile.",
+  "It was faster than you. It is always faster.",
+  "The dark drank your torch, and then it drank you.",
+];
+
+const TIMEOUT_LINE =
+  "The torch dies. In the total black, the whispers finally reach your ear.";
+
+const ESCAPE_LINE =
+  "You force the last gate open and fall into the night air. The castle groans behind you — cheated, this time.";
+
+/* ==========================================================================
+   Escape the Whispering Castle — top-down horror engine
+   Arrow keys / WASD to move · torchlight vision · ghost chase · jumpscares
+   ========================================================================== */
+
+const TILE = 34;
+const el = (id) => document.getElementById(id);
+
+const G = {
+  diffMult: 1,          // difficulty multiplier (candle time & ghost speed)
+  levelIndex: 0,
+  grid: [],             // 2D array of chars
+  rows: 0, cols: 0,
+  player: { x: 1, y: 1 },
+  keysTotal: 0, keysGot: 0,
+  ghosts: [],           // {x,y}
+  exit: { x: 0, y: 0 },
+  candle: 100, candleMax: 100,
+  running: false,
+  ghostTimer: null, candleTimer: null, whisperTimer: null, scareTimer: null,
+  ghostSpeed: 500,
+  lightR: 4.3,          // vision radius in tiles
+  audioCtx: null,
+};
+
+/* --------------------------------------------------------- difficulty pick */
+document.querySelectorAll(".btn.diff").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".btn.diff").forEach((x) => x.classList.remove("selected"));
+    b.classList.add("selected");
+    G.diffMult = parseFloat(b.dataset.mult);
+  });
+});
+el("begin-btn").addEventListener("click", () => { primeAudio(); startGame(); });
+
+/* --------------------------------------------------------- start / levels */
+function startGame() {
+  G.levelIndex = 0;
+  el("start-screen").classList.add("hidden");
+  el("game-screen").classList.remove("hidden");
+  loadLevel(0);
+}
+
+function loadLevel(i) {
+  const lvl = LEVELS[i];
+  G.grid = lvl.map.map((row) => row.split(""));
+  G.rows = G.grid.length;
+  G.cols = G.grid[0].length;
+  G.ghosts = [];
+  G.keysGot = 0;
+  G.keysTotal = 0;
+  G.ghostSpeed = Math.round(lvl.ghostSpeed * G.diffMult);
+  G.candleMax = Math.round(lvl.candle * G.diffMult);
+  G.candle = G.candleMax;
+
+  // scan the map for entities
+  for (let y = 0; y < G.rows; y++) {
+    for (let x = 0; x < G.cols; x++) {
+      const c = G.grid[y][x];
+      if (c === "P") { G.player = { x, y }; G.grid[y][x] = "."; }
+      else if (c === "E") { G.exit = { x, y }; }        // keep 'E' in grid
+      else if (c === "K") { G.keysTotal++; }            // keep 'K' in grid
+      else if (c === "G") { G.ghosts.push({ x, y, cd: 0 }); G.grid[y][x] = "."; }
+    }
+  }
+
+  // size the canvas
+  const cv = el("board");
+  cv.width = G.cols * TILE;
+  cv.height = G.rows * TILE;
+
+  el("room-name").textContent = lvl.name;
+  updateKeys();
+  updateCandle();
+
+  G.running = true;
+  startTimers();
+  flashWhisper(i === 0 ? "the door locks behind you..." : "deeper now. it knows your name.");
+  requestAnimationFrame(render);
+}
+
+function startTimers() {
+  clearInterval(G.ghostTimer);
+  clearInterval(G.candleTimer);
+  G.ghostTimer = setInterval(stepGhosts, G.ghostSpeed);
+  G.candleTimer = setInterval(() => {
+    if (!G.running) return;
+    G.candle--;
+    updateCandle();
+    if (G.candle <= 0) lose(TIMEOUT_LINE);
+    else if (G.candle <= 20 && G.candle % 7 === 0) flashWhisper("the torch is dying...");
+    // rare random jumpscare to keep nerves raw
+    else if (Math.random() < 0.04) randomScare();
+  }, 1000);
+}
+
+function stopTimers() {
+  clearInterval(G.ghostTimer);
+  clearInterval(G.candleTimer);
+  clearTimeout(G.whisperTimer);
+}
+
+/* --------------------------------------------------------- input */
+const KEYMAP = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+  W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
+};
+window.addEventListener("keydown", (e) => {
+  if (!G.running) return;
+  const mv = KEYMAP[e.key];
+  if (!mv) return;
+  e.preventDefault();
+  tryMove(mv[0], mv[1]);
+});
+
+function isWall(x, y) {
+  if (x < 0 || y < 0 || x >= G.cols || y >= G.rows) return true;
+  return G.grid[y][x] === "#";
+}
+
+function tryMove(dx, dy) {
+  const nx = G.player.x + dx, ny = G.player.y + dy;
+  if (isWall(nx, ny)) return;
+  G.player.x = nx; G.player.y = ny;
+
+  const cell = G.grid[ny][nx];
+  if (cell === "K") {
+    G.grid[ny][nx] = ".";
+    G.keysGot++;
+    updateKeys();
+    flashWhisper(G.keysGot >= G.keysTotal ? "the last key. the gate will open now." : "a key... something noticed.");
+  } else if (cell === "E") {
+    if (G.keysGot >= G.keysTotal) nextLevel();
+    else flashWhisper(`the gate is sealed — ${G.keysTotal - G.keysGot} key(s) still lost in the dark.`);
+  }
+
+  // stepping onto a ghost = caught
+  if (G.ghosts.some((g) => g.x === nx && g.y === ny)) caught();
+  render();
+}
+
+/* --------------------------------------------------------- ghosts */
+function stepGhosts(){
+  if (!G.running) return;
+  for (const g of G.ghosts) {
+    const opts = [[0,-1],[0,1],[-1,0],[1,0]].filter(([dx,dy]) => !isWall(g.x+dx, g.y+dy));
+    if (!opts.length) continue;
+    let choice;
+    // 72% chase the player (reduce distance), else wander — keeps it beatable
+    if (Math.random() < 0.72) {
+      choice = opts.reduce((best, o) => {
+        const d = Math.abs(g.x + o[0] - G.player.x) + Math.abs(g.y + o[1] - G.player.y);
+        return d < best.d ? { o, d } : best;
+      }, { o: opts[0], d: Infinity }).o;
+    } else {
+      choice = opts[Math.floor(Math.random() * opts.length)];
+    }
+    g.x += choice[0]; g.y += choice[1];
+    if (g.x === G.player.x && g.y === G.player.y) { caught(); return; }
+  }
+  render();
+}
+
+/* --------------------------------------------------------- rendering */
+const cv = el("board");
+const ctx = cv.getContext("2d");
+let flamePhase = 0;
+
+function render() {
+  if (!ctx) return;
+  flamePhase += 0.15;
+  const radius = G.lightR + Math.sin(flamePhase) * 0.25; // flickering torch reach
+
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  for (let y = 0; y < G.rows; y++) {
+    for (let x = 0; x < G.cols; x++) {
+      const dist = Math.hypot(x - G.player.x, y - G.player.y);
+      if (dist > radius) continue;                    // beyond torchlight = black
+      const b = Math.max(0.06, 1 - dist / radius);    // brightness falloff
+      drawTile(x, y, b);
+    }
+  }
+
+  // entities (only when lit)
+  for (const g of G.ghosts) {
+    const dist = Math.hypot(g.x - G.player.x, g.y - G.player.y);
+    if (dist <= radius + 0.4) drawGhost(g.x, g.y, Math.max(0.2, 1 - dist / (radius + 0.4)));
+  }
+  drawPlayer(G.player.x, G.player.y);
+
+  // warm torch glow over the player
+  const px = G.player.x * TILE + TILE / 2, py = G.player.y * TILE + TILE / 2;
+  const grd = ctx.createRadialGradient(px, py, TILE * 0.5, px, py, radius * TILE);
+  grd.addColorStop(0, "rgba(224,160,74,0.12)");
+  grd.addColorStop(1, "rgba(224,160,74,0)");
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, cv.width, cv.height);
+}
+
+function drawTile(x, y, b) {
+  const c = G.grid[y][x];
+  const px = x * TILE, py = y * TILE;
+  if (c === "#") {
+    ctx.fillStyle = shade(58, 43, 46, b);
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = shade(74, 56, 60, b);
+    ctx.fillRect(px, py, TILE, 3);                    // stone highlight
+    ctx.strokeStyle = shade(20, 14, 16, b);
+    ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+  } else {
+    ctx.fillStyle = shade(26, 19, 21, b);
+    ctx.fillRect(px, py, TILE, TILE);
+    if (c === "K") drawGlyph(px, py, "🔑", b);
+    else if (c === "E") {
+      const open = G.keysGot >= G.keysTotal;
+      drawGlyph(px, py, open ? "🚪" : "⛓️", b);
+    }
+  }
+}
+
+function drawGlyph(px, py, glyph, b) {
+  ctx.globalAlpha = Math.min(1, b + 0.15);
+  ctx.font = `${TILE - 8}px serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(glyph, px + TILE / 2, py + TILE / 2 + 1);
+  ctx.globalAlpha = 1;
+}
+
+function drawPlayer(x, y) {
+  const px = x * TILE + TILE / 2, py = y * TILE + TILE / 2;
+  ctx.font = `${TILE - 6}px serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("🧍", px, py + 1);
+}
+
+function drawGhost(x, y, b) {
+  const px = x * TILE + TILE / 2, py = y * TILE + TILE / 2;
+  ctx.globalAlpha = Math.min(1, b + 0.2);
+  ctx.font = `${TILE - 4}px serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("👻", px, py + 1);
+  ctx.globalAlpha = 1;
+}
+
+function shade(r, g, b, m) {
+  return `rgb(${Math.round(r * m)},${Math.round(g * m)},${Math.round(b * m)})`;
+}
+
+/* --------------------------------------------------------- HUD */
+function updateKeys() {
+  el("key-count").textContent = `🔑 ${G.keysGot} / ${G.keysTotal}`;
+}
+function updateCandle() {
+  const pct = Math.max(0, (G.candle / G.candleMax) * 100);
+  const fill = el("candle-fill");
+  fill.style.width = pct + "%";
+  fill.classList.toggle("low", G.candle <= 20);
+}
+function flashWhisper(text) {
+  const w = el("whisper");
+  w.textContent = text;
+  w.classList.add("show");
+  clearTimeout(G.whisperTimer);
+  G.whisperTimer = setTimeout(() => w.classList.remove("show"), 3000);
+}
+
+/* --------------------------------------------------------- JUMPSCARES */
+function primeAudio() {
+  try {
+    G.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (G.audioCtx.state === "suspended") G.audioCtx.resume();
+  } catch (e) { G.audioCtx = null; }
+}
+
+function screech(intense = 1) {
+  const ac = G.audioCtx;
+  if (!ac) return;
+  const now = ac.currentTime;
+  const master = ac.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(0.5 * intense, now + 0.02);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 0.7 * intense);
+  master.connect(ac.destination);
+
+  // dissonant detuned saws + noise burst = a nasty screech
+  [220, 233, 466, 622].forEach((f, i) => {
+    const o = ac.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(f * (1 + i * 0.01), now);
+    o.frequency.linearRampToValueAtTime(f * 1.7, now + 0.6);
+    o.connect(master); o.start(now); o.stop(now + 0.7 * intense);
+  });
+  const buf = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const noise = ac.createBufferSource();
+  noise.buffer = buf; noise.connect(master); noise.start(now);
+}
+
+const SCARE_FACES = ["👹", "💀", "👺", "😈", "🎃", "👻"];
+function jumpscare(face) {
+  const js = el("jumpscare");
+  js.querySelector(".scare-face").textContent = face || SCARE_FACES[Math.floor(Math.random() * SCARE_FACES.length)];
+  js.classList.add("active");
+  el("stage").classList.add("shake");
+  screech(1);
+  clearTimeout(G.scareTimer);
+  G.scareTimer = setTimeout(() => {
+    js.classList.remove("active");
+    el("stage").classList.remove("shake");
+  }, 850);
+}
+
+// quick, milder scare that fires at random while exploring
+function randomScare() {
+  if (!G.running) return;
+  const js = el("jumpscare");
+  js.querySelector(".scare-face").textContent = SCARE_FACES[Math.floor(Math.random() * SCARE_FACES.length)];
+  js.classList.add("active");
+  screech(0.6);
+  clearTimeout(G.scareTimer);
+  G.scareTimer = setTimeout(() => js.classList.remove("active"), 350);
+  flashWhisper("...did you see that?");
+}
+
+/* --------------------------------------------------------- outcomes */
+function caught() {
+  if (!G.running) return;
+  G.running = false;
+  stopTimers();
+  jumpscare("👹");                                     // the big one
+  setTimeout(() => lose(CAUGHT_LINES[Math.floor(Math.random() * CAUGHT_LINES.length)]), 900);
+}
+
+function nextLevel() {
+  G.running = false;
+  stopTimers();
+  if (G.levelIndex + 1 < LEVELS.length) {
+    G.levelIndex++;
+    flashWhisper("a stair leads up...");
+    setTimeout(() => loadLevel(G.levelIndex), 700);
+  } else {
+    win();
+  }
+}
+
+function win() {
+  stopTimers();
+  el("game-screen").classList.add("hidden");
+  el("win-screen").classList.remove("hidden");
+  el("win-text").textContent = ESCAPE_LINE;
+}
+
+function lose(text) {
+  G.running = false;
+  stopTimers();
+  el("game-screen").classList.add("hidden");
+  el("lose-screen").classList.remove("hidden");
+  el("lose-text").textContent = text;
+}
+
+</script>
