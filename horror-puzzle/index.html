@@ -3,41 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Escape the Whispering Castle</title>
+  <title>Escape the Whispering Castle — Co-op</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="vignette"></div>
   <div class="flicker"></div>
+  <div class="blood-edge" id="blood-edge"></div>
 
-  <!-- Full-screen jumpscare overlay -->
+  <!-- Full-screen jumpscare (drawn on canvas) -->
   <div id="jumpscare" class="jumpscare">
-    <div class="scare-face">👹</div>
+    <canvas id="scare-canvas"></canvas>
+    <div class="blood-drips" id="blood-drips"></div>
   </div>
 
   <div class="app">
     <!-- ===================== START SCREEN ===================== -->
     <section id="start-screen" class="screen">
       <h1 class="title">Escape the<br />Whispering Castle</h1>
-      <p class="tagline">You wake in the dungeons. The only way out is up — and through the dark.</p>
+      <p class="tagline blood-text">Two of you went in. The castle only ever lets one kind leave.</p>
+
+      <div class="players-intro">
+        <div class="pcard p1">
+          <span class="pdot"></span>
+          <b>Player 1</b>
+          <span class="keys-legend">Arrow keys</span>
+        </div>
+        <div class="pcard p2">
+          <span class="pdot"></span>
+          <b>Player 2</b>
+          <span class="keys-legend">W A S D</span>
+        </div>
+      </div>
 
       <ul class="rules">
-        <li><b>Move</b> with the <b>arrow keys</b> (or WASD).</li>
-        <li>Collect <b>every key 🔑</b> to unlock the gate <b>🚪</b>.</li>
-        <li>Your torch lights only a few steps. Beyond it — anything.</li>
-        <li>Don't let the <b>ghosts 👻</b> touch you.</li>
+        <li>Collect <b>every key 🔑</b> together, then both reach the gate <b>🚪</b> to escape.</li>
+        <li>A ghost's touch leaves you <b>bleeding on the floor</b> — your partner must reach you to pull you up.</li>
+        <li>If <b>both</b> of you fall at once, the dark keeps you.</li>
+        <li>Your torches barely light the stone. Listen for the heartbeat.</li>
       </ul>
 
       <div class="difficulty">
         <span class="label">Choose your dread</span>
         <div class="diff-buttons">
-          <button class="btn diff" data-mult="1.4">Uneasy</button>
+          <button class="btn diff" data-mult="1.35">Uneasy</button>
           <button class="btn diff selected" data-mult="1">Haunted</button>
-          <button class="btn diff" data-mult="0.7">Cursed</button>
+          <button class="btn diff" data-mult="0.72">Cursed</button>
         </div>
       </div>
 
       <button id="begin-btn" class="btn primary">Enter the Castle</button>
+      <p class="warn">⚠ Contains sudden loud noises, flashing images, and blood. Turn your volume up.</p>
     </section>
 
     <!-- ===================== GAME SCREEN ===================== -->
@@ -53,6 +69,11 @@
         </div>
       </header>
 
+      <div class="statuses">
+        <span id="p1-status" class="pstatus p1">P1 · alive</span>
+        <span id="p2-status" class="pstatus p2">P2 · alive</span>
+      </div>
+
       <div class="stage" id="stage">
         <canvas id="board"></canvas>
       </div>
@@ -62,13 +83,13 @@
 
     <!-- ===================== END SCREENS ===================== -->
     <section id="win-screen" class="screen hidden">
-      <h2 class="ending good">You Escaped</h2>
+      <h2 class="ending good">You Both Escaped</h2>
       <p id="win-text" class="ending-text"></p>
       <button class="btn primary" onclick="location.reload()">Play Again</button>
     </section>
 
     <section id="lose-screen" class="screen hidden">
-      <h2 class="ending bad">Caught</h2>
+      <h2 class="ending bad">The Dark Kept You</h2>
       <p id="lose-text" class="ending-text"></p>
       <button class="btn primary" onclick="location.reload()">Try Again</button>
     </section>

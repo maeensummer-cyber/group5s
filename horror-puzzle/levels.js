@@ -1,18 +1,18 @@
 /* ==========================================================================
-   The Whispering Manor — castle levels
-   Legend:  # wall   . floor   P player start   E exit gate
-            K key     G ghost start
-   Every floor tile in these maps is reachable (open pillar layout).
+   Escape the Whispering Castle — co-op castle levels
+   Legend:  # wall   . floor   1 player-1 start   2 player-2 start
+            E exit gate   K key   G ghost start
+   Every floor tile is reachable (open pillar layout).
    ========================================================================== */
 
 const LEVELS = [
   {
     name: "The Lower Dungeon",
-    ghostSpeed: 520,   // ms per ghost step (lower = faster)
-    candle: 100,       // seconds of torchlight
+    ghostSpeed: 540,
+    candle: 110,
     map: [
       "###################",
-      "#P..K............E#",
+      "#1..K............E#",
       "#.###.###.###.###.#",
       "#.......G.........#",
       "#.###.###.###.###.#",
@@ -20,7 +20,7 @@ const LEVELS = [
       "#.###.###.###.###.#",
       "#.........G.......#",
       "#.###.###.###.###.#",
-      "#............K....#",
+      "#2...........K....#",
       "#.###.###.###.###.#",
       "#................K#",
       "###################",
@@ -28,11 +28,11 @@ const LEVELS = [
   },
   {
     name: "The Haunted Halls",
-    ghostSpeed: 400,
-    candle: 110,
+    ghostSpeed: 430,
+    candle: 120,
     map: [
       "###################",
-      "#P....K.....K....E#",
+      "#1....K.....K....E#",
       "#.###.###.###.###.#",
       "#....G......G.....#",
       "#.###.###.###.###.#",
@@ -40,22 +40,44 @@ const LEVELS = [
       "#.###.###.###.###.#",
       "#........G........#",
       "#.###.###.###.###.#",
-      "#.....K.....K.....#",
+      "#2....K.....K.....#",
       "#.###.###.###.###.#",
       "#G..............K.#",
+      "###################",
+    ],
+  },
+  {
+    name: "The Bleeding Chapel",
+    ghostSpeed: 360,
+    candle: 130,
+    map: [
+      "###################",
+      "#1..K....G....K..E#",
+      "#.###.###.###.###.#",
+      "#......K...K......#",
+      "#.###.###.###.###.#",
+      "#G......K...G.....#",
+      "#.###.###.###.###.#",
+      "#....K.......K....#",
+      "#.###.###.###.###.#",
+      "#..K......G....K..#",
+      "#.###.###.###.###.#",
+      "#2.G..........K..K#",
       "###################",
     ],
   },
 ];
 
 const CAUGHT_LINES = [
-  "Cold hands close around you. The last thing you see is its smile.",
-  "It was faster than you. It is always faster.",
-  "The dark drank your torch, and then it drank you.",
+  "It found you. The floor drinks what's left.",
+  "You should not have let it get so close.",
+  "The dark was patient. You were not.",
 ];
 
 const TIMEOUT_LINE =
-  "The torch dies. In the total black, the whispers finally reach your ear.";
+  "Both torches gutter out at once. In the black, the whispers finally answer you.";
 
 const ESCAPE_LINE =
-  "You force the last gate open and fall into the night air. The castle groans behind you — cheated, this time.";
+  "You drag each other through the last gate and collapse into the night. Behind you, the castle screams — robbed of two more.";
+
+const REVIVE_LINES = ["you pull them back to their feet", "\"...don't leave me down here\"", "up — quickly, before it circles back"];
