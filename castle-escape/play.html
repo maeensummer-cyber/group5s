@@ -468,9 +468,12 @@ canvas {
   canvas.height = H;
 
   const DIFF = {
-    slow:   { monster: 1.35, sight: 4.2, repath: 34 },
-    normal: { monster: 1.75, sight: 5.2, repath: 26 },
-    fast:   { monster: 2.15, sight: 7.0, repath: 18 },
+    //  monster = chase speed, sight = player light radius,
+    //  repath = frames between path updates, sense = how many tiles away
+    //  the monster can spot a player (only with direct line of sight).
+    slow:   { monster: 1.35, sight: 4.2, repath: 34, sense: 2.5 },
+    normal: { monster: 1.75, sight: 5.2, repath: 26, sense: 3.5 },
+    fast:   { monster: 2.15, sight: 7.0, repath: 18, sense: 4.5 },
   };
 
   const PLAYER_SPEED = 2.35;
@@ -653,6 +656,10 @@ canvas {
       path: [],
       repath: 0,
       wobble: 0,
+      mode: "wander",     // "wander" | "chase"
+      wanderTarget: null, // random cell it's shuffling toward
+      lastSeen: null,     // last cell it actually saw a player in
+      lostTimer: 0,       // frames it keeps chasing after losing sight
     };
 
     state.keysCollected = 0;
@@ -757,36 +764,82 @@ canvas {
     return path;
   }
 
+  // clear line of sight between two cells? (Bresenham — blocked by any wall)
+  function losClear(a, b) {
+    let x = a.x, y = a.y;
+    const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+    const sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+    let err = dx - dy;
+    for (let i = 0; i < 200; i++) {
+      if (!isFloor(x, y)) return false;
+      if (x === b.x && y === b.y) return true;
+      const e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x += sx; }
+      if (e2 < dx) { err += dx; y += sy; }
+    }
+    return false;
+  }
+
   function updateMonster() {
     const m = state.monster;
     const alive = state.players.filter((p) => p.alive);
     if (!alive.length) return;
+    const conf = DIFF[state.diff];
+    const mCell = { x: Math.floor(m.x / TILE), y: Math.floor(m.y / TILE) };
 
-    // target nearest alive player
-    let target = alive[0], td = 1e9;
+    // Can the beast actually SEE anyone? It only reacts to a player that is
+    // both close (within its short sense range) AND in direct line of sight.
+    // The rest of the time it has no idea where you are.
+    let seen = null, sd = 1e9;
     for (const p of alive) {
       const d = Math.hypot(p.x - m.x, p.y - m.y);
-      if (d < td) { td = d; target = p; }
+      if (d / TILE <= conf.sense) {
+        const pc = { x: Math.floor(p.x / TILE), y: Math.floor(p.y / TILE) };
+        if (losClear(mCell, pc) && d < sd) { sd = d; seen = p; }
+      }
     }
 
+    if (seen) {
+      m.mode = "chase";
+      m.lastSeen = { x: Math.floor(seen.x / TILE), y: Math.floor(seen.y / TILE) };
+      m.lostTimer = 40;            // brief pursuit toward where it last saw you
+    } else if (m.mode === "chase") {
+      if (--m.lostTimer <= 0) {    // then it loses interest and wanders off
+        m.mode = "wander";
+        m.wanderTarget = null;
+        m.path = [];
+      }
+    }
+
+    // pick a route
     m.repath--;
-    const conf = DIFF[state.diff];
     if (m.repath <= 0 || !m.path || !m.path.length) {
-      const from = { x: Math.floor(m.x / TILE), y: Math.floor(m.y / TILE) };
-      const to = { x: Math.floor(target.x / TILE), y: Math.floor(target.y / TILE) };
-      m.path = bfsNextStep(from, to) || [];
+      let to;
+      if (m.mode === "chase" && m.lastSeen) {
+        to = m.lastSeen;
+      } else {
+        // aimless wandering: shuffle toward a random spot, repick on arrival
+        if (!m.wanderTarget ||
+            (mCell.x === m.wanderTarget.x && mCell.y === m.wanderTarget.y)) {
+          m.wanderTarget = randomFloorCell();
+        }
+        to = m.wanderTarget;
+      }
+      m.path = bfsNextStep(mCell, to) || [];
       m.repath = conf.repath;
+      if (!m.path.length) m.wanderTarget = null; // stuck — repick next tick
     }
 
-    // follow path
+    // follow path — a slow oblivious shuffle when wandering, a lunge when chasing
+    const speed = m.mode === "chase" ? conf.monster : conf.monster * 0.55;
     if (m.path.length) {
       const next = m.path[0];
       const tx = next.x * TILE + TILE / 2;
       const ty = next.y * TILE + TILE / 2;
-      moveEntity(m, tx - m.x, ty - m.y, conf.monster);
+      moveEntity(m, tx - m.x, ty - m.y, speed);
       if (Math.hypot(tx - m.x, ty - m.y) < 4) m.path.shift();
     }
-    m.wobble += 0.15;
+    m.wobble += m.mode === "chase" ? 0.25 : 0.09;
 
     // catch players
     for (const p of alive) {
@@ -1239,10 +1292,12 @@ canvas {
     ctx.beginPath();
     ctx.ellipse(sway * 0.5, -m.r * 0.8, m.r * 0.6, m.r * 0.78, 0, 0, Math.PI * 2);
     ctx.fill();
-    // hollow eyes (glowing)
-    ctx.fillStyle = "#c81212";
-    ctx.shadowColor = "#ff2020";
-    ctx.shadowBlur = 10;
+    // hollow eyes — blaze red only when it has actually spotted a player,
+    // dull and grey while it wanders around cluelessly
+    const hunting = m.mode === "chase";
+    ctx.fillStyle = hunting ? "#c81212" : "#4a4038";
+    ctx.shadowColor = hunting ? "#ff2020" : "transparent";
+    ctx.shadowBlur = hunting ? 10 : 0;
     ctx.beginPath();
     ctx.arc(sway * 0.5 - m.r * 0.24, -m.r * 0.9, m.r * 0.13, 0, Math.PI * 2);
     ctx.arc(sway * 0.5 + m.r * 0.24, -m.r * 0.9, m.r * 0.13, 0, Math.PI * 2);
