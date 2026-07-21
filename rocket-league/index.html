@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rocket League ⚽🚗 - لعبة السيارات</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- شريط المعلومات العلوي -->
+    <header class="hud">
+      <div class="score-box blue">
+        <span class="team-name">🔵 اللاعب</span>
+        <span class="score" id="scoreBlue">0</span>
+      </div>
+      <div class="timer-box">
+        <span class="timer-label">الوقت</span>
+        <span class="timer" id="timer">2:00</span>
+      </div>
+      <div class="score-box orange">
+        <span class="score" id="scoreOrange">0</span>
+        <span class="team-name">🟠 الخصم</span>
+      </div>
+    </header>
+
+    <!-- الملعب -->
+    <div class="field-container">
+      <canvas id="game" width="960" height="600"></canvas>
+
+      <!-- شريط البوست -->
+      <div class="boost-hud">
+        <span class="boost-icon">🔥</span>
+        <div class="boost-bar-outer">
+          <div class="boost-bar-inner" id="boostBar"></div>
+        </div>
+        <span class="boost-value" id="boostValue">100</span>
+      </div>
+
+      <!-- شاشة البداية -->
+      <div class="overlay" id="startScreen">
+        <h1>🚗⚽ ROCKET LEAGUE</h1>
+        <p class="subtitle">اهدف الكرة في مرمى الخصم قبل ما ينتهي الوقت!</p>
+        <div class="controls-hint">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو <kbd>الأسهم</kbd> للحركة</div>
+          <div><kbd>Space</kbd> أو <kbd>Shift</kbd> للبوست 🔥</div>
+        </div>
+        <button class="btn" id="startBtn">ابدأ اللعبة</button>
+      </div>
+
+      <!-- شاشة النهاية -->
+      <div class="overlay hidden" id="endScreen">
+        <h1 id="endTitle">انتهت المباراة!</h1>
+        <p class="final-score" id="finalScore">0 - 0</p>
+        <button class="btn" id="restartBtn">العب مرة ثانية</button>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>🎮 استخدم البوست بذكاء ولا تخليه يخلص!</span>
+    </footer>
+  </div>
+
+  <!-- ملفات اللعبة -->
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/ball.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

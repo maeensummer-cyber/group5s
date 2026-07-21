@@ -1,0 +1,263 @@
+:root {
+  --blue: #2d8cff;
+  --orange: #ff8c1a;
+  --bg-dark: #0b1020;
+  --bg-panel: #131a2e;
+  --boost: #ffd24d;
+  --text: #eaf0ff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, "Cairo", sans-serif;
+  background: radial-gradient(circle at 50% 0%, #1a2547 0%, var(--bg-dark) 70%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  user-select: none;
+}
+
+.game-wrapper {
+  width: 100%;
+  max-width: 980px;
+}
+
+/* ===== HUD العلوي ===== */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-panel);
+  border-radius: 14px 14px 0 0;
+  padding: 12px 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  min-width: 140px;
+}
+
+.score-box.orange {
+  justify-content: flex-end;
+}
+
+.team-name {
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.score {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  min-width: 42px;
+  text-align: center;
+}
+
+.score-box.blue .score {
+  color: var(--blue);
+  text-shadow: 0 0 14px rgba(45, 140, 255, 0.6);
+}
+
+.score-box.orange .score {
+  color: var(--orange);
+  text-shadow: 0 0 14px rgba(255, 140, 26, 0.6);
+}
+
+.timer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timer-label {
+  font-size: 12px;
+  letter-spacing: 2px;
+  opacity: 0.6;
+}
+
+.timer {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer.low {
+  color: #ff4d4d;
+  animation: pulse 0.6s infinite alternate;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+/* ===== الملعب ===== */
+.field-container {
+  position: relative;
+  line-height: 0;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 4px 4px;
+  background: #1c6b2e;
+}
+
+/* ===== شريط البوست ===== */
+.boost-hud {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(11, 16, 32, 0.75);
+  padding: 8px 16px;
+  border-radius: 30px;
+  backdrop-filter: blur(4px);
+}
+
+.boost-icon {
+  font-size: 20px;
+}
+
+.boost-bar-outer {
+  width: 220px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.boost-bar-inner {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ff6a00, var(--boost));
+  border-radius: 10px;
+  transition: width 0.08s linear;
+}
+
+.boost-bar-inner.empty {
+  background: #555;
+}
+
+.boost-value {
+  font-weight: 700;
+  min-width: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== الشاشات (بداية / نهاية) ===== */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 10, 22, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: 20px;
+  border-radius: 0 0 4px 4px;
+  z-index: 5;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay h1 {
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, var(--blue), var(--boost), var(--orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle {
+  font-size: 17px;
+  opacity: 0.9;
+  max-width: 420px;
+}
+
+.final-score {
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.controls-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+kbd {
+  display: inline-block;
+  background: #26304d;
+  border: 1px solid #3a466b;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  padding: 3px 9px;
+  margin: 0 2px;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.btn {
+  background: linear-gradient(90deg, var(--blue), #1f6fe0);
+  color: #fff;
+  border: none;
+  font-size: 18px;
+  font-weight: 700;
+  padding: 14px 40px;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(45, 140, 255, 0.4);
+  transition: transform 0.1s, box-shadow 0.2s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(45, 140, 255, 0.55);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+/* ===== الفوتر ===== */
+.footer {
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+  .team-name { display: none; }
+  .score-box { min-width: 60px; }
+  .boost-bar-outer { width: 140px; }
+}
