@@ -112,13 +112,31 @@ window.addEventListener("keydown", (e) => {
 
 function isWall(x, y) {
   if (x < 0 || y < 0 || x >= G.cols || y >= G.rows) return true;
-  return G.grid[y][x] === "#";
+  const c = G.grid[y][x];
+  return c === "#" || c === "D";        // a closed door blocks ghosts too
 }
 
 function tryMove(p, mv) {
   if (!p.alive) return;                         // downed players can't move
   const nx = p.x + mv[0], ny = p.y + mv[1];
-  if (isWall(nx, ny)) return;
+  if (nx < 0 || ny < 0 || nx >= G.cols || ny >= G.rows) return;
+  const cell = G.grid[ny][nx];
+
+  if (cell === "#") return;                      // solid wall
+
+  if (cell === "D") {                            // locked door
+    if (G.keysGot > 0) {
+      G.keysGot--;                               // spend a key to open it
+      G.grid[ny][nx] = ".";                      // stays open for BOTH players
+      updateKeys();
+      flashWhisper(DOOR_OPEN_LINES[Math.floor(Math.random() * DOOR_OPEN_LINES.length)]);
+      // you still take the step through the doorway
+    } else {
+      flashWhisper(DOOR_LOCKED_LINES[Math.floor(Math.random() * DOOR_LOCKED_LINES.length)]);
+      return;                                     // can't pass without a key
+    }
+  }
+
   p.x = nx; p.y = ny;
 
   // revive a downed partner by stepping onto them
@@ -126,16 +144,16 @@ function tryMove(p, mv) {
     if (other !== p && !other.alive && other.x === nx && other.y === ny) revive(other);
   }
 
-  const cell = G.grid[ny][nx];
-  if (cell === "K") {
+  const here = G.grid[ny][nx];
+  if (here === "K") {
     G.grid[ny][nx] = ".";
     G.keysGot++; updateKeys();
-    flashWhisper(G.keysGot >= G.keysTotal ? "the last key. run for the gate." : "a key... something stirs.");
-  } else if (cell === "E") {
-    p.ready = G.keysGot >= G.keysTotal;
-    if (!p.ready) flashWhisper(`the gate is chained — ${G.keysTotal - G.keysGot} key(s) still lost.`);
+    flashWhisper("a key — take it to a locked door.");
+  } else if (here === "E") {
+    p.ready = true;                              // reached the exit — stays ready
+    flashWhisper(G.players.every((q) => q.alive && (q.ready || q === p))
+      ? "both of you are out — go!" : `Player ${p.id} is at the exit — waiting for the other.`);
   }
-  if (cell !== "E") p.ready = false;            // must stay on the gate to escape
 
   checkGhostHits();
   checkWin();
@@ -202,7 +220,7 @@ function revive(p) {
 
 /* --------------------------------------------------------- win */
 function checkWin() {
-  if (G.keysGot < G.keysTotal) return;
+  // escape when BOTH players are alive and have reached the exit
   if (G.players.every((p) => p.alive && p.ready)) nextLevel();
 }
 function nextLevel() {
@@ -282,8 +300,61 @@ function drawTile(x, y, b) {
   } else {
     ctx.fillStyle = shade(24, 15, 17, b); ctx.fillRect(px, py, TILE, TILE);
     if (c === "K") drawGlyph(px, py, "🔑", b);
-    else if (c === "E") drawGlyph(px, py, G.keysGot >= G.keysTotal ? "🚪" : "⛓️", b);
+    else if (c === "D") drawDoor(px, py, b);
+    else if (c === "E") drawExit(px, py, b);
   }
+}
+
+function drawDoor(px, py, b) {
+  const hasKey = G.keysGot > 0;
+  ctx.save();
+  // wooden door
+  ctx.fillStyle = shade(96, 56, 30, b);
+  ctx.fillRect(px + 3, py + 2, TILE - 6, TILE - 3);
+  ctx.strokeStyle = shade(50, 28, 14, b); ctx.lineWidth = 1;
+  for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(px + 3 + i*(TILE-6)/3, py+2); ctx.lineTo(px + 3 + i*(TILE-6)/3, py+TILE-1); ctx.stroke(); }
+  // iron bands
+  ctx.fillStyle = shade(70, 70, 76, b);
+  ctx.fillRect(px + 3, py + 7, TILE - 6, 3);
+  ctx.fillRect(px + 3, py + TILE - 10, TILE - 6, 3);
+  // keyhole
+  ctx.fillStyle = "#0a0605";
+  ctx.beginPath(); ctx.arc(px + TILE/2, py + TILE/2, 2.4, 0, Math.PI*2); ctx.fill();
+  ctx.fillRect(px + TILE/2 - 1, py + TILE/2, 2, 5);
+  // if the team holds a key, glow to say "you can open this"
+  if (hasKey) {
+    ctx.strokeStyle = "rgba(224,160,74,0.9)"; ctx.lineWidth = 2;
+    ctx.shadowColor = "#e0a04a"; ctx.shadowBlur = 10;
+    ctx.strokeRect(px + 3, py + 2, TILE - 6, TILE - 3);
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+
+function drawExit(px, py, b) {
+  const cx = px + TILE/2, cy = py + TILE/2;
+  const pulse = 0.55 + Math.abs(Math.sin(flamePhase)) * 0.45;
+  ctx.save();
+  // beckoning glow
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, TILE*0.9);
+  g.addColorStop(0, `rgba(120,220,180,${0.5*pulse})`);
+  g.addColorStop(1, "rgba(120,220,180,0)");
+  ctx.fillStyle = g; ctx.fillRect(px - TILE*0.4, py - TILE*0.4, TILE*1.8, TILE*1.8);
+  // stone archway
+  ctx.fillStyle = shade(40, 46, 44, Math.max(b, 0.5));
+  ctx.beginPath();
+  ctx.moveTo(px+5, py+TILE-2); ctx.lineTo(px+5, py+TILE*0.42);
+  ctx.quadraticCurveTo(cx, py+2, px+TILE-5, py+TILE*0.42);
+  ctx.lineTo(px+TILE-5, py+TILE-2); ctx.closePath(); ctx.fill();
+  // dark doorway with escaping light
+  const dg = ctx.createLinearGradient(cx, py+4, cx, py+TILE);
+  dg.addColorStop(0, "rgba(180,255,220,0.9)"); dg.addColorStop(1, "rgba(10,30,24,0.95)");
+  ctx.fillStyle = dg;
+  ctx.beginPath();
+  ctx.moveTo(px+9, py+TILE-2); ctx.lineTo(px+9, py+TILE*0.5);
+  ctx.quadraticCurveTo(cx, py+7, px+TILE-9, py+TILE*0.5);
+  ctx.lineTo(px+TILE-9, py+TILE-2); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 
 function drawGlyph(px, py, glyph, b) {
@@ -423,7 +494,12 @@ function shade(r, g, b, m) {
 }
 
 /* --------------------------------------------------------- HUD / danger */
-function updateKeys() { el("key-count").textContent = `🔑 ${G.keysGot} / ${G.keysTotal}`; }
+function doorsLeft() {
+  let n = 0;
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) if (G.grid[y][x] === "D") n++;
+  return n;
+}
+function updateKeys() { el("key-count").textContent = `🔑 ${G.keysGot}   🚪 ${doorsLeft()} locked`; }
 function updateCandle() {
   const pct = Math.max(0, (G.candle / G.candleMax) * 100);
   const f = el("candle-fill"); f.style.width = pct + "%"; f.classList.toggle("low", G.candle <= 20);
