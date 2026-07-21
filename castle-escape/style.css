@@ -138,6 +138,20 @@ html, body {
 }
 .diff-btn.active { background: var(--blood); color: #fff; border-color: var(--blood-bright); }
 
+.ctrl-btn {
+  background: rgba(20,8,8,.7);
+  border: 1px solid #3a1414;
+  color: #a99f92;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  transition: all .15s;
+}
+.ctrl-btn.active { background: var(--blood); color: #fff; border-color: var(--blood-bright); }
+.ctrl-tip { margin-top: 10px; font-size: 12px; color: #8a7f72; max-width: 420px; margin-inline: auto; line-height: 1.5; }
+
 .btn-primary {
   background: linear-gradient(#a01010, #5a0505);
   border: 1px solid #d02020;

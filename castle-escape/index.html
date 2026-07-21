@@ -37,11 +37,21 @@
             </div>
           </div>
 
+          <div id="ctrl-select" class="diff-select hidden">
+            <span class="diff-label">Two-player controls</span>
+            <div class="diff-btns">
+              <button class="ctrl-btn active" data-scheme="0">WASD + Arrows</button>
+              <button class="ctrl-btn" data-scheme="1">WASD + IJKL</button>
+              <button class="ctrl-btn" data-scheme="2">ESDF + IJKL</button>
+            </div>
+            <div class="ctrl-tip">Friend can't move while you're moving? That's your keyboard blocking keys — switch scheme until both players move at once.</div>
+          </div>
+
           <button id="start-btn" class="btn-primary">ENTER THE CASTLE</button>
 
           <div class="controls-hint">
-            <div><strong>Player 1</strong> — W A S D to move</div>
-            <div class="p2-hint"><strong>Player 2</strong> — ↑ ↓ ← → to move</div>
+            <div><strong>Player 1</strong> — <span id="p1-keys">W A S D</span> to move</div>
+            <div class="p2-hint"><strong>Player 2</strong> — <span id="p2-keys">↑ ↓ ← →</span> to move</div>
             <div class="goal-hint">Collect all <span class="key-ico">🗝</span> keys, then reach the glowing gate to escape.</div>
           </div>
         </div>

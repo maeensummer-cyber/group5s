@@ -38,10 +38,32 @@
   const PLAYER_SPEED = 2.35;
   const KEYS_NEEDED = 4;
 
+  // Two-player control schemes. Some keyboards physically can't register
+  // one player's keys while another player holds keys down ("ghosting"),
+  // so we offer alternatives the player can switch between.
+  const SCHEMES = [
+    {
+      p1: { up: "w", down: "s", left: "a", right: "d" },
+      p2: { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright" },
+      p1label: "W A S D", p2label: "↑ ↓ ← →",
+    },
+    {
+      p1: { up: "w", down: "s", left: "a", right: "d" },
+      p2: { up: "i", down: "k", left: "j", right: "l" },
+      p1label: "W A S D", p2label: "I J K L",
+    },
+    {
+      p1: { up: "e", down: "d", left: "s", right: "f" },
+      p2: { up: "i", down: "k", left: "j", right: "l" },
+      p1label: "E S D F", p2label: "I J K L",
+    },
+  ];
+
   // ---------- STATE ----------
   let state = {
     mode: 1,
     diff: "normal",
+    scheme: 0,
     grid: null,          // 1 = wall, 0 = floor
     players: [],
     monster: null,
@@ -150,14 +172,15 @@
 
     // players spawn top-left area
     state.players = [];
+    const scheme = SCHEMES[state.scheme] || SCHEMES[0];
+    // Solo always uses WASD for P1; the alternate schemes only matter in co-op.
+    const p1controls = state.mode === 2 ? scheme.p1 : SCHEMES[0].p1;
     const p1cell = { x: 1, y: 1 };
-    state.players.push(makePlayer(0, p1cell, "#4fc3f7", "P1",
-      { up: "w", down: "s", left: "a", right: "d" }));
+    state.players.push(makePlayer(0, p1cell, "#4fc3f7", "P1", p1controls));
     if (state.mode === 2) {
       const p2cell = { x: 1, y: 3 };
       const c2 = isFloor(p2cell.x, p2cell.y) ? p2cell : { x: 3, y: 1 };
-      state.players.push(makePlayer(1, c2, "#ffd54f", "P2",
-        { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright" }));
+      state.players.push(makePlayer(1, c2, "#ffd54f", "P2", scheme.p2));
     }
 
     // exit gate: far corner from spawn
@@ -991,12 +1014,37 @@
   }
 
   // ---------- menu wiring ----------
+  function applySchemeLabels() {
+    const s = SCHEMES[state.scheme] || SCHEMES[0];
+    const p1k = $("p1-keys"), p2k = $("p2-keys");
+    if (p1k) p1k.textContent = s.p1label;
+    if (p2k) p2k.textContent = s.p2label;
+  }
+
+  function refreshModeUI() {
+    const two = state.mode === 2;
+    document.querySelector(".p2-hint").style.opacity = two ? "1" : "0.35";
+    $("ctrl-select").classList.toggle("hidden", !two);
+    // solo always uses WASD regardless of the 2P scheme
+    applySchemeLabels();
+    if (!two) { const p1k = $("p1-keys"); if (p1k) p1k.textContent = "W A S D"; }
+  }
+
   document.querySelectorAll(".mode-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.mode = parseInt(btn.dataset.mode, 10);
-      document.querySelector(".p2-hint").style.opacity = state.mode === 2 ? "1" : "0.35";
+      refreshModeUI();
+    });
+  });
+
+  document.querySelectorAll(".ctrl-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ctrl-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.scheme = parseInt(btn.dataset.scheme, 10);
+      applySchemeLabels();
     });
   });
   document.querySelectorAll(".diff-btn").forEach((btn) => {
