@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Castle Escape — Horror Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- shake wrapper: everything inside shakes on damage -->
+  <div id="shake" class="shake">
+    <div id="app" class="app">
+
+      <!-- ===== START / MENU SCREEN ===== -->
+      <section id="menu" class="screen menu">
+        <div class="menu-inner">
+          <h1 class="title">CASTLE<span>ESCAPE</span></h1>
+          <p class="tagline">You are trapped. It is awake. Find every key before it finds you.</p>
+
+          <div class="mode-select">
+            <button class="mode-btn active" data-mode="1">
+              <span class="mode-name">SOLO</span>
+              <span class="mode-desc">One survivor · WASD</span>
+            </button>
+            <button class="mode-btn" data-mode="2">
+              <span class="mode-name">PARTY · 2 PLAYERS</span>
+              <span class="mode-desc">Co-op · WASD + Arrow Keys</span>
+            </button>
+          </div>
+
+          <div class="diff-select">
+            <span class="diff-label">The Beast</span>
+            <div class="diff-btns">
+              <button class="diff-btn" data-diff="slow">Lurking</button>
+              <button class="diff-btn active" data-diff="normal">Hunting</button>
+              <button class="diff-btn" data-diff="fast">Relentless</button>
+            </div>
+          </div>
+
+          <button id="start-btn" class="btn-primary">ENTER THE CASTLE</button>
+
+          <div class="controls-hint">
+            <div><strong>Player 1</strong> — W A S D to move</div>
+            <div class="p2-hint"><strong>Player 2</strong> — ↑ ↓ ← → to move</div>
+            <div class="goal-hint">Collect all <span class="key-ico">🗝</span> keys, then reach the glowing gate to escape.</div>
+          </div>
+        </div>
+        <div class="vignette"></div>
+      </section>
+
+      <!-- ===== GAME SCREEN ===== -->
+      <section id="game" class="screen game hidden">
+        <div class="hud">
+          <div class="hud-left">
+            <span class="hud-keys">KEYS <b id="keys-collected">0</b> / <b id="keys-total">0</b></span>
+          </div>
+          <div class="hud-center" id="hud-status">FIND THE KEYS</div>
+          <div class="hud-right">
+            <span id="p1-life" class="life-pill p1">P1 ALIVE</span>
+            <span id="p2-life" class="life-pill p2 hidden">P2 ALIVE</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas" width="900" height="600"></canvas>
+          <div id="blood-layer" class="blood-layer"></div>
+          <div id="proximity" class="proximity"></div>
+        </div>
+      </section>
+
+      <!-- ===== JUMPSCARE OVERLAY ===== -->
+      <div id="jumpscare" class="jumpscare hidden">
+        <div class="js-flash"></div>
+        <div class="js-face" id="js-face"><!-- monster face injected here --></div>
+        <div class="js-text">GOTCHA</div>
+      </div>
+
+      <!-- ===== END SCREEN ===== -->
+      <section id="end" class="screen end hidden">
+        <div class="end-inner">
+          <h2 id="end-title" class="end-title">YOU DIED</h2>
+          <p id="end-msg" class="end-msg"></p>
+          <button id="restart-btn" class="btn-primary">TRY AGAIN</button>
+          <button id="menu-btn" class="btn-ghost">Back to Menu</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="blood-drips" class="blood-drips"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
