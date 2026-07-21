@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>روكت ليق — Rocket League 2D</title>
+  <style>
+/* ===================================================
+   Rocket League 2D — التنسيقات
+   =================================================== */
+
+:root {
+  --bg-0: #070b1a;
+  --bg-1: #0d1530;
+  --neon: #19d3ff;
+  --neon-2: #ff4d6d;
+  --orange: #ff8c1a;
+  --home: #2ea8ff;
+  --away: #ff5a5a;
+  --text: #eaf2ff;
+  --muted: #8fa3c8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  background: radial-gradient(circle at 50% -10%, #14224d 0%, var(--bg-0) 60%);
+  color: var(--text);
+  overflow: hidden;
+}
+
+#app { width: 100vw; height: 100vh; position: relative; }
+
+/* ---------- إدارة الشاشات ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.screen.active { display: flex; }
+
+/* ---------- القوائم ---------- */
+.menu-card {
+  background: linear-gradient(160deg, rgba(20,34,77,.9), rgba(7,11,26,.95));
+  border: 1px solid rgba(25,211,255,.25);
+  border-radius: 20px;
+  padding: 40px;
+  width: min(520px, 92vw);
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 40px rgba(25,211,255,.08) inset;
+}
+
+.logo {
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--neon), #7af0ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 30px rgba(25,211,255,.3);
+}
+.logo span { color: var(--orange); -webkit-text-fill-color: var(--orange); }
+
+.tagline { color: var(--muted); margin: 12px 0 26px; font-size: 16px; }
+
+.settings { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+.setting {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,255,255,.04);
+  padding: 12px 16px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.06);
+}
+.setting span { font-weight: 600; }
+.setting select {
+  background: var(--bg-1); color: var(--text);
+  border: 1px solid rgba(25,211,255,.3);
+  border-radius: 8px; padding: 8px 12px; font-size: 15px; cursor: pointer;
+}
+
+/* ---------- الأزرار ---------- */
+.btn {
+  display: block; width: 100%;
+  padding: 14px; margin-top: 12px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 12px;
+  background: rgba(255,255,255,.05);
+  color: var(--text);
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+}
+.btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+.btn:active { transform: translateY(0); }
+.btn-primary {
+  background: linear-gradient(90deg, var(--orange), #ffb347);
+  color: #201200; border: none;
+  box-shadow: 0 8px 24px rgba(255,140,26,.35);
+}
+.btn-primary:hover { box-shadow: 0 12px 30px rgba(255,140,26,.5); }
+
+/* ---------- مساعدة التحكم ---------- */
+.controls-help {
+  margin-top: 26px; text-align: right;
+  border-top: 1px solid rgba(255,255,255,.08); padding-top: 18px;
+}
+.controls-help h3 { font-size: 15px; color: var(--neon); margin-bottom: 10px; }
+.controls-help ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.controls-help li { color: var(--muted); font-size: 14px; }
+.controls-help b {
+  color: var(--text); background: rgba(25,211,255,.12);
+  padding: 2px 8px; border-radius: 6px; font-size: 13px;
+}
+
+.credits { margin-top: 22px; color: var(--muted); font-size: 13px; }
+.credits b { color: var(--neon); }
+
+/* ---------- شاشة اللعب ---------- */
+#game { justify-content: flex-start; }
+
+.hud {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  gap: 30px; padding: 14px; z-index: 5;
+  background: linear-gradient(180deg, rgba(7,11,26,.85), transparent);
+}
+.score-box {
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 110px; padding: 6px 18px; border-radius: 14px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+}
+.score-box.home { border-color: rgba(46,168,255,.5); }
+.score-box.away { border-color: rgba(255,90,90,.5); }
+.team-name { font-size: 13px; color: var(--muted); font-weight: 600; }
+.score { font-size: 38px; font-weight: 900; line-height: 1; }
+.home .score { color: var(--home); }
+.away .score { color: var(--away); }
+
+.timer-box { display: flex; flex-direction: column; align-items: center; }
+.timer { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.timer.warning { color: var(--neon-2); animation: pulse .6s infinite alternate; }
+.timer-label { font-size: 12px; color: var(--muted); }
+@keyframes pulse { to { transform: scale(1.1); text-shadow: 0 0 14px var(--neon-2); } }
+
+#canvas {
+  display: block;
+  border: 2px solid rgba(25,211,255,.2);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  background: #0a1024;
+  max-width: 96vw; max-height: 78vh;
+}
+
+/* ---------- إعلانات داخل اللعب ---------- */
+.announce {
+  position: absolute; top: 45%; left: 50%;
+  transform: translate(-50%, -50%) scale(.5);
+  font-size: clamp(40px, 9vw, 90px); font-weight: 900;
+  letter-spacing: 3px; opacity: 0; pointer-events: none;
+  text-shadow: 0 0 40px currentColor; z-index: 10;
+}
+.announce.show { animation: announcePop 1.6s ease forwards; }
+@keyframes announcePop {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.4); }
+  20%  { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+  70%  { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.3); }
+}
+
+@media (max-width: 560px) {
+  .hud { gap: 12px; }
+  .score-box { min-width: 80px; padding: 4px 10px; }
+  .score { font-size: 28px; }
+  .menu-card { padding: 26px; }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- شاشة البداية -->
+    <div id="menu" class="screen active">
+      <div class="menu-card">
+        <h1 class="logo">ROCKET <span>LEAGUE</span></h1>
+        <p class="tagline">كرة قدم بالسيارات — اضرب الكرة وسجّل!</p>
+
+        <div class="settings">
+          <label class="setting">
+            <span>مدة المباراة</span>
+            <select id="matchTime">
+              <option value="120">2 دقيقة</option>
+              <option value="180">3 دقائق</option>
+              <option value="300" selected>5 دقائق</option>
+              <option value="420">7 دقائق</option>
+              <option value="600">10 دقائق</option>
+            </select>
+          </label>
+
+          <label class="setting">
+            <span>صعوبة الخصم</span>
+            <select id="difficulty">
+              <option value="easy">سهل</option>
+              <option value="normal" selected>عادي</option>
+              <option value="hard">صعب</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="startBtn" class="btn btn-primary">ابدأ اللعب</button>
+
+        <div class="controls-help">
+          <h3>التحكم</h3>
+          <ul>
+            <li><b>A / D</b> أو الأسهم — تحرّك يمين/يسار</li>
+            <li><b>W</b> / <b>مسافة</b> — قفز (اضغط مرتين للطيران)</li>
+            <li><b>Shift</b> — بوست 🚀</li>
+          </ul>
+        </div>
+
+        <p class="credits">إعداد الطلاب: <b>أحمد بانخر</b> و <b>أنس بالخير</b></p>
+      </div>
+    </div>
+
+    <!-- شاشة اللعب -->
+    <div id="game" class="screen">
+      <div class="hud">
+        <div class="score-box home">
+          <span class="team-name">أنت</span>
+          <span id="scoreHome" class="score">0</span>
+        </div>
+        <div class="timer-box">
+          <span id="timer" class="timer">5:00</span>
+          <span class="timer-label">الوقت المتبقي</span>
+        </div>
+        <div class="score-box away">
+          <span class="team-name">الخصم</span>
+          <span id="scoreAway" class="score">0</span>
+        </div>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div id="announce" class="announce"></div>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="over" class="screen">
+      <div class="menu-card">
+        <h1 id="resultTitle" class="logo">انتهت المباراة</h1>
+        <p id="resultScore" class="tagline"></p>
+        <button id="againBtn" class="btn btn-primary">العب مرة ثانية</button>
+        <button id="menuBtn" class="btn">القائمة الرئيسية</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/* ===================================================
+   config.js — كل ثوابت اللعبة في مكان واحد
+   =================================================== */
+
+const CONFIG = {
+  // أبعاد الملعب (الكانفس)
+  WIDTH: 960,
+  HEIGHT: 540,
+
+  // الأرضية والجاذبية
+  GROUND_H: 70,          // ارتفاع الأرض من الأسفل
+  GRAVITY: 0.55,
+
+  // السيارة
+  CAR: {
+    W: 62,
+    H: 30,
+    ACCEL: 0.9,          // تسارع القيادة
+    MAX_SPEED: 8.5,
+    FRICTION: 0.86,      // احتكاك أرضي
+    AIR_FRICTION: 0.99,
+    JUMP: 11,
+    DOUBLE_JUMP: 9.5,
+    AIR_CONTROL: 0.45,
+    BOOST_FORCE: 0.9,    // قوة دفع البوست
+    BOOST_MAX: 100,
+    BOOST_USE: 1.1,      // استهلاك البوست في الفريم
+    BOOST_REGEN: 0.06,   // تجدد بطيء تلقائي
+  },
+
+  // الكرة
+  BALL: {
+    R: 26,
+    RESTITUTION: 0.72,   // ارتداد
+    FRICTION: 0.992,
+    AIR: 0.995,
+    MAX_SPEED: 22,
+  },
+
+  // المرمى
+  GOAL: {
+    W: 24,
+    H: 190,              // ارتفاع فتحة المرمى
+  },
+
+  // بادات البوست في الأرض
+  BOOST_PADS: [
+    { x: 0.22, big: false },
+    { x: 0.5,  big: true  },
+    { x: 0.78, big: false },
+  ],
+  BOOST_PAD_COOLDOWN: 240, // فريم لإعادة ظهور الباد
+
+  // مستويات الصعوبة (تؤثر على سرعة رد فعل الخصم ودقته)
+  DIFFICULTY: {
+    easy:   { react: 0.05, accuracy: 0.55, boostSkill: 0.2, aggression: 0.6 },
+    normal: { react: 0.09, accuracy: 0.75, boostSkill: 0.5, aggression: 0.85 },
+    hard:   { react: 0.14, accuracy: 0.92, boostSkill: 0.85, aggression: 1.0 },
+  },
+
+  // الجمهور
+  CROWD_ROWS: 4,
+  CROWD_PER_ROW: 42,
+
+  // بعد التسجيل: تجميد قصير ثم إعادة الوضع
+  RESET_DELAY: 90,       // فريم (~1.5 ثانية)
+};
+
+
+/* ===================================================
+   utils.js — دوال مساعدة عامة
+   =================================================== */
+
+const Utils = {
+  clamp(v, min, max) { return Math.max(min, Math.min(max, v)); },
+
+  lerp(a, b, t) { return a + (b - a) * t; },
+
+  rand(min, max) { return min + Math.random() * (max - min); },
+
+  randInt(min, max) { return Math.floor(this.rand(min, max + 1)); },
+
+  dist(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    return Math.sqrt(dx * dx + dy * dy);
+  },
+
+  // تنسيق الوقت من ثواني إلى m:ss
+  formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  },
+
+  // رسم مستطيل بحواف دائرية
+  roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  },
+};
+
+
+/* ===================================================
+   crowd.js — الجمهور في المدرجات
+   يرسم صفوف من المشجّعين ويتحمّسون عند الأهداف
+   =================================================== */
+
+class Crowd {
+  constructor() {
+    this.fans = [];
+    this.hype = 0;          // مستوى الحماس (0..1) — يرتفع عند الهدف
+    this.buildFans();
+  }
+
+  buildFans() {
+    const colors = ['#2ea8ff', '#ff5a5a', '#ffd23f', '#7af0ff', '#b28dff', '#ff8c1a', '#4bd8a0'];
+    const rows = CONFIG.CROWD_ROWS;
+    const per = CONFIG.CROWD_PER_ROW;
+
+    for (let r = 0; r < rows; r++) {
+      for (let i = 0; i < per; i++) {
+        this.fans.push({
+          col: colors[Utils.randInt(0, colors.length - 1)],
+          row: r,
+          i: i,
+          // كل مشجّع له طور مختلف حتى تكون الحركة غير متزامنة
+          phase: Math.random() * Math.PI * 2,
+          bounce: Utils.rand(0.6, 1.4),
+        });
+      }
+    }
+  }
+
+  // استدعِها عند تسجيل هدف لإشعال الحماس
+  cheer() { this.hype = 1; }
+
+  update() {
+    if (this.hype > 0) this.hype = Math.max(0, this.hype - 0.008);
+  }
+
+  draw(ctx, t) {
+    const W = CONFIG.WIDTH;
+    const standTop = 8;
+    const standH = 92;                 // ارتفاع منطقة المدرجات
+    const rowGap = standH / CONFIG.CROWD_ROWS;
+
+    // خلفية المدرجات
+    const grad = ctx.createLinearGradient(0, standTop, 0, standTop + standH);
+    grad.addColorStop(0, '#0b1336');
+    grad.addColorStop(1, '#060a18');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, standTop, W, standH);
+
+    const per = CONFIG.CROWD_PER_ROW;
+    const spacing = W / (per + 1);
+    const baseBounce = this.hype * 8;  // ارتفاع القفز الجماعي عند الهدف
+
+    for (const f of this.fans) {
+      const x = spacing * (f.i + 1) + (f.row % 2) * spacing * 0.5 * 0.3;
+      const rowY = standTop + standH - f.row * rowGap - 6;
+
+      // حركة تمايل دائمة + قفزة حماس
+      const idle = Math.sin(t * 0.004 * f.bounce + f.phase) * 1.6;
+      const hypeJump = Math.abs(Math.sin(t * 0.02 + f.phase)) * baseBounce;
+      const y = rowY - idle - hypeJump;
+
+      // الجسم
+      ctx.fillStyle = f.col;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.4, 0, Math.PI * 2);   // الرأس
+      ctx.fill();
+      ctx.fillRect(x - 2.6, y + 2, 5.2, 7); // الجذع
+
+      // أذرع مرفوعة عند الحماس
+      if (this.hype > 0.3) {
+        ctx.strokeStyle = f.col;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - 2.6, y + 3);
+        ctx.lineTo(x - 5, y - 2);
+        ctx.moveTo(x + 2.6, y + 3);
+        ctx.lineTo(x + 5, y - 2);
+        ctx.stroke();
+      }
+    }
+
+    // حاجز أمام المدرجات
+    ctx.fillStyle = 'rgba(25,211,255,0.15)';
+    ctx.fillRect(0, standTop + standH, W, 4);
+  }
+}
+
+
+/* ===================================================
+   particles.js — نظام جسيمات بسيط (بوست، ارتطام، احتفال)
+   =================================================== */
+
+class Particle {
+  constructor(x, y, vx, vy, life, color, size) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.life = life; this.maxLife = life;
+    this.color = color; this.size = size;
+    this.gravity = 0;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += this.gravity;
+    this.vx *= 0.96;
+    this.life--;
+  }
+  draw(ctx) {
+    const a = Math.max(0, this.life / this.maxLife);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * a, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+class ParticleSystem {
+  constructor() { this.list = []; }
+
+  // شعلة البوست خلف السيارة
+  boostFlame(x, y, dir, boosting) {
+    if (!boosting) return;
+    const colors = ['#ff8c1a', '#ffd23f', '#19d3ff', '#ff4d6d'];
+    for (let i = 0; i < 3; i++) {
+      this.list.push(new Particle(
+        x, y + Utils.rand(-6, 6),
+        -dir * Utils.rand(2, 5) + Utils.rand(-1, 1),
+        Utils.rand(-1.2, 1.2),
+        Utils.randInt(14, 26),
+        colors[Utils.randInt(0, colors.length - 1)],
+        Utils.rand(3, 6)
+      ));
+    }
+  }
+
+  // انفجار صغير عند الارتطام
+  impact(x, y, color = '#ffffff', count = 12) {
+    for (let i = 0; i < count; i++) {
+      const ang = Utils.rand(0, Math.PI * 2);
+      const sp = Utils.rand(1, 5);
+      const p = new Particle(
+        x, y, Math.cos(ang) * sp, Math.sin(ang) * sp,
+        Utils.randInt(16, 30), color, Utils.rand(2, 5)
+      );
+      p.gravity = 0.15;
+      this.list.push(p);
+    }
+  }
+
+  // احتفال أعلى الملعب عند الهدف
+  confetti(color) {
+    for (let i = 0; i < 80; i++) {
+      const p = new Particle(
+        Utils.rand(0, CONFIG.WIDTH), Utils.rand(-20, 60),
+        Utils.rand(-2, 2), Utils.rand(1, 4),
+        Utils.randInt(50, 90),
+        Math.random() > 0.5 ? color : ['#ffd23f', '#7af0ff', '#ff8c1a'][Utils.randInt(0, 2)],
+        Utils.rand(2, 5)
+      );
+      p.gravity = 0.08;
+      this.list.push(p);
+    }
+  }
+
+  update() {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      this.list[i].update();
+      if (this.list[i].life <= 0) this.list.splice(i, 1);
+    }
+  }
+
+  draw(ctx) {
+    for (const p of this.list) p.draw(ctx);
+  }
+}
+
+
+/* ===================================================
+   ball.js — الكرة وفيزياؤها
+   =================================================== */
+
+class Ball {
+  constructor() { this.reset(); }
+
+  reset(dir = 0) {
+    this.x = CONFIG.WIDTH / 2;
+    this.y = CONFIG.HEIGHT / 2;
+    this.vx = dir * Utils.rand(1, 2);
+    this.vy = 0;
+    this.r = CONFIG.BALL.R;
+    this.rot = 0;
+  }
+
+  update(particles) {
+    const B = CONFIG.BALL;
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+
+    // جاذبية أخف على الكرة
+    this.vy += CONFIG.GRAVITY * 0.6;
+
+    // حد أقصى للسرعة
+    const sp = Math.hypot(this.vx, this.vy);
+    if (sp > B.MAX_SPEED) {
+      this.vx = (this.vx / sp) * B.MAX_SPEED;
+      this.vy = (this.vy / sp) * B.MAX_SPEED;
+    }
+
+    this.x += this.vx;
+    this.y += this.vy;
+    this.rot += this.vx * 0.03;
+
+    // الأرض
+    if (this.y + this.r > groundY) {
+      this.y = groundY - this.r;
+      if (this.vy > 2) particles.impact(this.x, this.y + this.r, '#19d3ff', 6);
+      this.vy *= -B.RESTITUTION;
+      this.vx *= B.FRICTION;
+    } else {
+      this.vx *= B.AIR;
+      this.vy *= B.AIR;
+    }
+
+    // السقف
+    if (this.y - this.r < 108) {
+      this.y = 108 + this.r;
+      this.vy *= -B.RESTITUTION;
+    }
+
+    // الجدران الجانبية (مع مراعاة فتحة المرمى — تُدار في game.js)
+    const goalTop = groundY - CONFIG.GOAL.H;
+    // يرتد عن الجدار فقط إذا كان خارج فتحة المرمى
+    if (this.x - this.r < 0) {
+      if (this.y < goalTop) { this.x = this.r; this.vx *= -B.RESTITUTION; }
+    }
+    if (this.x + this.r > CONFIG.WIDTH) {
+      if (this.y < goalTop) { this.x = CONFIG.WIDTH - this.r; this.vx *= -B.RESTITUTION; }
+    }
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+
+    // ظل
+    ctx.save();
+    ctx.rotate(-this.rot);
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+    const shadowScale = Utils.clamp(1 - (groundY - this.y) / 400, 0.3, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, groundY - this.y, this.r * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // جسم الكرة
+    const grad = ctx.createRadialGradient(-8, -8, 4, 0, 0, this.r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(1, '#9fb4d6');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // نمط سداسي بسيط
+    ctx.strokeStyle = 'rgba(30,50,90,0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * this.r, Math.sin(a) * this.r);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, this.r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(25,211,255,0.25)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+
+/* ===================================================
+   car.js — السيارة (اللاعب والخصم يشتركان بنفس الفيزياء)
+   =================================================== */
+
+class Car {
+  constructor(x, teamColor, facing) {
+    this.startX = x;
+    this.teamColor = teamColor;   // لون الفريق
+    this.facing = facing;         // 1 يمين، -1 يسار
+    this.reset();
+  }
+
+  reset() {
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+    this.x = this.startX;
+    this.y = groundY - CONFIG.CAR.H / 2;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = true;
+    this.jumps = 0;               // عدد القفزات المستخدمة (0..2)
+    this.boost = 50;              // مخزون البوost
+    this.boosting = false;
+    this.angle = 0;               // ميلان بصري
+    this.dir = this.facing;       // اتجاه الحركة الحالي
+  }
+
+  // input = { left, right, up(jumpPressed), boost }
+  update(input, particles) {
+    const C = CONFIG.CAR;
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+
+    // --- الحركة الأفقية ---
+    if (input.left)  { this.vx -= this.onGround ? C.ACCEL : C.ACCEL * C.AIR_CONTROL; this.dir = -1; }
+    if (input.right) { this.vx += this.onGround ? C.ACCEL : C.ACCEL * C.AIR_CONTROL; this.dir = 1; }
+    this.vx = Utils.clamp(this.vx, -C.MAX_SPEED, C.MAX_SPEED);
+
+    // --- القفز / القفزة المزدوجة ---
+    if (input.jump) {
+      if (this.onGround) {
+        this.vy = -C.JUMP; this.onGround = false; this.jumps = 1;
+        particles.impact(this.x, this.y + C.H / 2, '#ffffff', 6);
+      } else if (this.jumps < 2) {
+        this.vy = -C.DOUBLE_JUMP; this.jumps = 2;
+        particles.impact(this.x, this.y, this.teamColor, 8);
+      }
+    }
+
+    // --- البوست ---
+    this.boosting = false;
+    if (input.boost && this.boost > 0) {
+      this.boosting = true;
+      this.boost = Math.max(0, this.boost - C.BOOST_USE);
+      // البوست يدفع باتجاه القيادة الحالي، وإذا بالجو يعطي رفعة بسيطة
+      this.vx += this.dir * C.BOOST_FORCE;
+      this.vx = Utils.clamp(this.vx, -C.MAX_SPEED * 1.6, C.MAX_SPEED * 1.6);
+      if (!this.onGround) this.vy -= C.BOOST_FORCE * 0.55;
+
+      // شعلة خلف السيارة
+      const bx = this.x - this.dir * (C.W / 2);
+      particles.boostFlame(bx, this.y, this.dir, true);
+    } else {
+      // تجدّد بطيء
+      this.boost = Math.min(C.BOOST_MAX, this.boost + C.BOOST_REGEN);
+    }
+
+    // --- الجاذبية والاحتكاك ---
+    this.vy += CONFIG.GRAVITY;
+    if (this.onGround) this.vx *= C.FRICTION;
+    else this.vx *= C.AIR_FRICTION;
+
+    this.x += this.vx;
+    this.y += this.vy;
+
+    // --- الأرض ---
+    if (this.y + C.H / 2 >= groundY) {
+      this.y = groundY - C.H / 2;
+      this.vy = 0;
+      this.onGround = true;
+      this.jumps = 0;
+    } else {
+      this.onGround = false;
+    }
+
+    // --- حدود الملعب ---
+    this.x = Utils.clamp(this.x, C.W / 2, CONFIG.WIDTH - C.W / 2);
+    if (this.y - C.H / 2 < 108) { this.y = 108 + C.H / 2; this.vy = 0; }
+
+    // --- الميلان البصري حسب الحركة الجوية ---
+    const targetAngle = this.onGround ? 0 : Utils.clamp(this.vy * 0.03, -0.5, 0.5) * this.dir;
+    this.angle = Utils.lerp(this.angle, targetAngle, 0.2);
+  }
+
+  // إعطاء دفعة عند لمس باد بوست
+  addBoost(amount) {
+    this.boost = Math.min(CONFIG.CAR.BOOST_MAX, this.boost + amount);
+  }
+
+  draw(ctx) {
+    const C = CONFIG.CAR;
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+
+    // ظل تحت السيارة
+    const shadowScale = Utils.clamp(1 - (groundY - this.y) / 500, 0.4, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(this.x, groundY - 2, (C.W / 2) * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.scale(this.dir, 1);   // قلب حسب الاتجاه
+
+    // جسم السيارة
+    const grad = ctx.createLinearGradient(0, -C.H / 2, 0, C.H / 2);
+    grad.addColorStop(0, this.teamColor);
+    grad.addColorStop(1, this.shade(this.teamColor, -40));
+    ctx.fillStyle = grad;
+    Utils.roundRect(ctx, -C.W / 2, -C.H / 2, C.W, C.H, 8);
+    ctx.fill();
+
+    // قمرة القيادة
+    ctx.fillStyle = 'rgba(10,20,40,0.8)';
+    Utils.roundRect(ctx, -8, -C.H / 2 + 3, 26, C.H / 2, 5);
+    ctx.fill();
+
+    // خط نيون
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.5;
+    Utils.roundRect(ctx, -C.W / 2, -C.H / 2, C.W, C.H, 8);
+    ctx.stroke();
+
+    // عجلات
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(-C.W / 2 + 14, C.H / 2, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(C.W / 2 - 14, C.H / 2, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#444';
+    ctx.beginPath(); ctx.arc(-C.W / 2 + 14, C.H / 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(C.W / 2 - 14, C.H / 2, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+
+    // شريط البوست فوق السيارة
+    this.drawBoostBar(ctx);
+  }
+
+  drawBoostBar(ctx) {
+    const C = CONFIG.CAR;
+    const w = 46, h = 5;
+    const bx = this.x - w / 2;
+    const by = this.y - C.H / 2 - 14;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    Utils.roundRect(ctx, bx, by, w, h, 3); ctx.fill();
+    const pct = this.boost / C.BOOST_MAX;
+    ctx.fillStyle = pct > 0.3 ? '#ffd23f' : '#ff5a5a';
+    Utils.roundRect(ctx, bx, by, w * pct, h, 3); ctx.fill();
+  }
+
+  // تفتيح/تغميق لون hex
+  shade(hex, amt) {
+    let c = hex.replace('#', '');
+    if (c.length === 3) c = c.split('').map(x => x + x).join('');
+    const num = parseInt(c, 16);
+    let r = Utils.clamp((num >> 16) + amt, 0, 255);
+    let g = Utils.clamp(((num >> 8) & 0xff) + amt, 0, 255);
+    let b = Utils.clamp((num & 0xff) + amt, 0, 255);
+    return `rgb(${r},${g},${b})`;
+  }
+}
+
+
+/* ===================================================
+   ai.js — ذكاء الخصم (يتحكم بسيارة الخصم)
+   يقرأ حالة الكرة ويقرر: يهاجم، يدافع، يقفز، يستخدم بوست
+   =================================================== */
+
+class AI {
+  constructor(car, difficulty) {
+    this.car = car;
+    this.cfg = CONFIG.DIFFICULTY[difficulty] || CONFIG.DIFFICULTY.normal;
+    this.decisionTimer = 0;
+    this.target = { left: false, right: false, jump: false, boost: false };
+    this.ownGoalX = CONFIG.WIDTH;   // الخصم يدافع عن المرمى الأيمن
+  }
+
+  // يعيد كائن input للسيارة
+  think(ball) {
+    const car = this.car;
+    const input = { left: false, right: false, jump: false, boost: false };
+
+    // نقطة الاعتراض: نتوقّع مكان الكرة قليلًا للأمام
+    const predictX = ball.x + ball.vx * 8 * this.cfg.accuracy;
+    const predictY = ball.y + ball.vy * 6 * this.cfg.accuracy;
+
+    const dx = predictX - car.x;
+    const dy = predictY - car.y;
+    const distX = Math.abs(dx);
+
+    // هل الكرة في نصف ملعبنا (يمين)؟ ندافع بشراسة
+    const ballInOurHalf = ball.x > CONFIG.WIDTH * 0.5;
+
+    // --- القرار الأفقي ---
+    // الخصم يريد أن يكون بين الكرة ومرماه، ثم يضربها لليسار
+    let goTo;
+    if (ballInOurHalf) {
+      // ادفع الكرة بعيدًا: قف يمين الكرة لتضربها لليسار
+      goTo = ball.x + 30;
+    } else {
+      // هجوم: اقترب من الكرة من جهتها اليمنى
+      goTo = ball.x + 20;
+    }
+
+    const err = (1 - this.cfg.accuracy) * 60;
+    goTo += Utils.rand(-err, err);
+
+    if (car.x < goTo - 8) input.right = true;
+    else if (car.x > goTo + 8) input.left = true;
+
+    // --- القفز نحو الكرة الجوية ---
+    const closeEnough = distX < 90;
+    const ballAbove = ball.y < car.y - 20;
+    if (closeEnough && ballAbove && car.onGround && Math.random() < this.cfg.react * 3) {
+      input.jump = true;
+    }
+    // قفزة ثانية للوصول لكرة عالية
+    if (!car.onGround && car.jumps < 2 && ball.y < car.y - 40 && distX < 70
+        && Math.random() < this.cfg.react * 2) {
+      input.jump = true;
+    }
+
+    // --- البوost ---
+    // استخدم البوست للوصول السريع أو للضرب القوي
+    const needSpeed = distX > 160 && ballInOurHalf;
+    const goingRightDir = (input.right && dx > 0) || (input.left && dx < 0);
+    if (car.boost > 10 && (needSpeed || (closeEnough && ballAbove))
+        && Math.random() < this.cfg.boostSkill) {
+      input.boost = true;
+    }
+
+    // بعض الحماقة عند السهل: قرارات متقطّعة
+    if (this.cfg.aggression < 0.7 && Math.random() > this.cfg.aggression) {
+      input.boost = false;
+    }
+
+    return input;
+  }
+}
+
+
+/* ===================================================
+   input.js — التقاط لوحة المفاتيح للاعب
+   يحوّل الضغطات إلى كائن input يقرأه اللاعب كل فريم
+   =================================================== */
+
+class InputManager {
+  constructor() {
+    this.keys = {};
+    this.jumpEdge = false;     // لالتقاط ضغطة القفز مرة واحدة لكل ضغط
+
+    window.addEventListener('keydown', (e) => {
+      // منع تمرير الصفحة بمفتاح المسافة/الأسهم
+      if ([' ', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+      }
+      const k = e.key.toLowerCase();
+      if (!this.keys[k]) {
+        // بداية ضغطة جديدة على القفز
+        if (k === 'w' || k === ' ' || k === 'arrowup') this.jumpQueued = true;
+      }
+      this.keys[k] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.key.toLowerCase()] = false;
+    });
+  }
+
+  // تُستدعى مرة كل فريم؛ jump = true فقط في فريم بداية الضغط
+  read() {
+    const k = this.keys;
+    const jump = this.jumpQueued === true;
+    this.jumpQueued = false;
+
+    return {
+      left:  k['a'] || k['arrowleft'] || false,
+      right: k['d'] || k['arrowright'] || false,
+      jump:  jump,
+      boost: k['shift'] || false,
+    };
+  }
+}
+
+
+/* ===================================================
+   game.js — محرك اللعبة الرئيسي
+   يدير الحلقة، الفيزياء، التصادمات، الأهداف، الوقت والرسم
+   =================================================== */
+
+class Game {
+  constructor(canvas, opts) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    canvas.width = CONFIG.WIDTH;
+    canvas.height = CONFIG.HEIGHT;
+
+    this.matchTime = opts.matchTime;      // بالثواني
+    this.difficulty = opts.difficulty;
+    this.onGoal = opts.onGoal || (() => {});
+    this.onEnd = opts.onEnd || (() => {});
+    this.onTimer = opts.onTimer || (() => {});
+    this.onAnnounce = opts.onAnnounce || (() => {});
+
+    // مدير الإدخال يُنشأ مرة واحدة خارجيًا ويُمرّر هنا (تفاديًا لتكرار المستمعين)
+    this.input = opts.input || new InputManager();
+    this.reset();
+  }
+
+  reset() {
+    // اللاعب (يسار، يهاجم يمين) والخصم (يمين، يهاجم يسار)
+    this.player = new Car(160, '#2ea8ff', 1);
+    this.opponent = new Car(CONFIG.WIDTH - 160, '#ff5a5a', -1);
+    this.ai = new AI(this.opponent, this.difficulty);
+
+    this.ball = new Ball();
+    this.crowd = new Crowd();
+    this.particles = new ParticleSystem();
+
+    this.scoreHome = 0;
+    this.scoreAway = 0;
+    this.timeLeft = this.matchTime;
+    this.frame = 0;
+    this.resetTimer = 0;       // تجميد قصير بعد الهدف
+    this.running = false;
+    this.lastSecond = Math.ceil(this.timeLeft);
+
+    this.initBoostPads();
+  }
+
+  initBoostPads() {
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+    this.boostPads = CONFIG.BOOST_PADS.map(p => ({
+      x: p.x * CONFIG.WIDTH,
+      y: groundY - 10,
+      big: p.big,
+      active: true,
+      cooldown: 0,
+      amount: p.big ? 100 : 34,
+    }));
+  }
+
+  start() {
+    this.running = true;
+    this.startTime = performance.now();
+    this.loop = this.loop.bind(this);
+    requestAnimationFrame(this.loop);
+  }
+
+  stop() { this.running = false; }
+
+  loop(now) {
+    if (!this.running) return;
+    this.update();
+    this.draw();
+    requestAnimationFrame(this.loop);
+  }
+
+  // -------------------- التحديث --------------------
+  update() {
+    this.frame++;
+
+    // تجميد بعد الهدف
+    if (this.resetTimer > 0) {
+      this.resetTimer--;
+      this.crowd.update();
+      this.particles.update();
+      if (this.resetTimer === 0) this.kickoff();
+      return;
+    }
+
+    // مؤقّت المباراة
+    this.timeLeft -= 1 / 60;
+    if (this.timeLeft <= 0) {
+      this.timeLeft = 0;
+      this.endMatch();
+      return;
+    }
+    const sec = Math.ceil(this.timeLeft);
+    if (sec !== this.lastSecond) {
+      this.lastSecond = sec;
+      this.onTimer(sec);
+    }
+
+    // إدخال اللاعب والخصم
+    const pIn = this.input.read();
+    const aIn = this.ai.think(this.ball);
+
+    this.player.update(pIn, this.particles);
+    this.opponent.update(aIn, this.particles);
+    this.ball.update(this.particles);
+
+    // تصادمات
+    this.collideCarBall(this.player);
+    this.collideCarBall(this.opponent);
+    this.collideCars();
+    this.checkBoostPads();
+    this.checkGoal();
+
+    this.crowd.update();
+    this.particles.update();
+  }
+
+  // تصادم سيارة مع الكرة (دفع الكرة حسب زخم السيارة)
+  collideCarBall(car) {
+    const C = CONFIG.CAR;
+    // أقرب نقطة على مستطيل السيارة للكرة
+    const halfW = C.W / 2, halfH = C.H / 2;
+    const cx = Utils.clamp(this.ball.x, car.x - halfW, car.x + halfW);
+    const cy = Utils.clamp(this.ball.y, car.y - halfH, car.y + halfH);
+    const dx = this.ball.x - cx;
+    const dy = this.ball.y - cy;
+    const d = Math.hypot(dx, dy);
+
+    if (d < this.ball.r && d > 0) {
+      const nx = dx / d, ny = dy / d;
+      // ادفع الكرة خارج السيارة
+      const overlap = this.ball.r - d;
+      this.ball.x += nx * overlap;
+      this.ball.y += ny * overlap;
+
+      // انقل زخم السيارة + دفعة أساسية
+      const power = 6 + Math.hypot(car.vx, car.vy) * 0.9 + (car.boosting ? 6 : 0);
+      this.ball.vx = nx * power + car.vx * 0.6;
+      this.ball.vy = ny * power + car.vy * 0.6 - 1.5;
+
+      this.particles.impact(this.ball.x, this.ball.y, car.teamColor, 10);
+    }
+  }
+
+  // تصادم السيارتين مع بعض (دفع بسيط)
+  collideCars() {
+    const a = this.player, b = this.opponent;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const minX = CONFIG.CAR.W * 0.8;
+    if (Math.abs(dx) < minX && Math.abs(dy) < CONFIG.CAR.H) {
+      const push = (minX - Math.abs(dx)) / 2 * Math.sign(dx || 1);
+      a.x -= push; b.x += push;
+      const tmp = a.vx; a.vx = b.vx * 0.5; b.vx = tmp * 0.5;
+    }
+  }
+
+  // بادات البوست
+  checkBoostPads() {
+    for (const pad of this.boostPads) {
+      if (!pad.active) {
+        pad.cooldown--;
+        if (pad.cooldown <= 0) pad.active = true;
+        continue;
+      }
+      for (const car of [this.player, this.opponent]) {
+        if (Utils.dist(car.x, car.y, pad.x, pad.y) < 34) {
+          car.addBoost(pad.amount);
+          pad.active = false;
+          pad.cooldown = CONFIG.BOOST_PAD_COOLDOWN;
+          this.particles.impact(pad.x, pad.y, '#ffd23f', 14);
+          break;
+        }
+      }
+    }
+  }
+
+  // فحص دخول الكرة للمرمى
+  checkGoal() {
+    const groundY = CONFIG.HEIGHT - CONFIG.GROUND_H;
+    const goalTop = groundY - CONFIG.GOAL.H;
+    // مرمى اليسار = هدف للخصم؛ مرمى اليمين = هدف للاعب
+    if (this.ball.x - this.ball.r < 4 && this.ball.y > goalTop) {
+      this.goal('away');
+    } else if (this.ball.x + this.ball.r > CONFIG.WIDTH - 4 && this.ball.y > goalTop) {
+      this.goal('home');
+    }
+  }
+
+  goal(team) {
+    if (team === 'home') { this.scoreHome++; this.lastScorer = 1; }
+    else { this.scoreAway++; this.lastScorer = -1; }
+
+    this.crowd.cheer();
+    this.particles.confetti(team === 'home' ? '#2ea8ff' : '#ff5a5a');
+    this.resetTimer = CONFIG.RESET_DELAY;
+    this.onGoal(this.scoreHome, this.scoreAway, team);
+    this.onAnnounce('⚽ هدف!', team === 'home' ? '#2ea8ff' : '#ff5a5a');
+  }
+
+  kickoff() {
+    this.player.reset();
+    this.opponent.reset();
+    // الكرة تنطلق باتجاه من استقبل الهدف
+    this.ball.reset(this.lastScorer ? this.lastScorer : 0);
+  }
+
+  endMatch() {
+    this.running = false;
+    let result;
+    if (this.scoreHome > this.scoreAway) result = 'win';
+    else if (this.scoreHome < this.scoreAway) result = 'lose';
+    else result = 'draw';
+    this.onEnd(result, this.scoreHome, this.scoreAway);
+  }
+
+  // -------------------- الرسم --------------------
+  draw() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    this.drawArena(ctx);
+    this.crowd.draw(ctx, this.frame * 16);
+    this.drawGoals(ctx);
+    this.drawBoostPads(ctx);
+
+    this.ball.draw(ctx);
+    this.player.draw(ctx);
+    this.opponent.draw(ctx);
+    this.particles.draw(ctx);
+
+    if (this.resetTimer > 0) this.drawGoalFlash(ctx);
+  }
+
+  drawArena(ctx) {
+    const W = CONFIG.WIDTH, H = CONFIG.HEIGHT;
+    const groundY = H - CONFIG.GROUND_H;
+
+    // أرضية الملعب
+    const g = ctx.createLinearGradient(0, groundY, 0, H);
+    g.addColorStop(0, '#123a24');
+    g.addColorStop(1, '#0a2417');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, groundY, W, CONFIG.GROUND_H);
+
+    // خط المنتصف
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 108);
+    ctx.lineTo(W / 2, groundY);
+    ctx.stroke();
+
+    // دائرة المنتصف
+    ctx.beginPath();
+    ctx.arc(W / 2, groundY, 60, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    // خط الأرض
+    ctx.strokeStyle = 'rgba(25,211,255,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(W, groundY);
+    ctx.stroke();
+  }
+
+  drawGoals(ctx) {
+    const H = CONFIG.HEIGHT, W = CONFIG.WIDTH;
+    const groundY = H - CONFIG.GROUND_H;
+    const gTop = groundY - CONFIG.GOAL.H;
+
+    const drawNet = (x, color, dir) => {
+      ctx.save();
+      // إطار المرمى
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(x, groundY);
+      ctx.lineTo(x, gTop);
+      ctx.lineTo(x + dir * CONFIG.GOAL.W, gTop);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // الشبكة
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1;
+      for (let yy = gTop; yy < groundY; yy += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x, yy);
+        ctx.lineTo(x + dir * CONFIG.GOAL.W, yy);
+        ctx.stroke();
+      }
+      for (let i = 0; i <= CONFIG.GOAL.W; i += 8) {
+        ctx.beginPath();
+        ctx.moveTo(x + dir * i, gTop);
+        ctx.lineTo(x + dir * i, groundY);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    drawNet(0, '#2ea8ff', 1);            // مرمى اللاعب (يسار)
+    drawNet(W, '#ff5a5a', -1);           // مرمى الخصم (يمين)
+  }
+
+  drawBoostPads(ctx) {
+    for (const pad of this.boostPads) {
+      if (!pad.active) {
+        // مكان الباد وهو غير نشط (باهت)
+        ctx.strokeStyle = 'rgba(255,210,63,0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pad.x, pad.y, pad.big ? 14 : 9, 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
+      const pulse = 1 + Math.sin(this.frame * 0.1) * 0.15;
+      const r = (pad.big ? 14 : 9) * pulse;
+      ctx.save();
+      ctx.shadowColor = '#ffd23f';
+      ctx.shadowBlur = 14;
+      const grad = ctx.createRadialGradient(pad.x, pad.y, 1, pad.x, pad.y, r);
+      grad.addColorStop(0, '#fff6c9');
+      grad.addColorStop(1, pad.big ? '#ff8c1a' : '#ffd23f');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(pad.x, pad.y - r);
+      ctx.lineTo(pad.x + r * 0.6, pad.y);
+      ctx.lineTo(pad.x, pad.y + r);
+      ctx.lineTo(pad.x - r * 0.6, pad.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawGoalFlash(ctx) {
+    const a = (this.resetTimer / CONFIG.RESET_DELAY) * 0.25;
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  }
+}
+
+
+/* ===================================================
+   main.js — نقطة الدخول: يربط القوائم بالمحرّك
+   =================================================== */
+
+(function () {
+  const screens = {
+    menu: document.getElementById('menu'),
+    game: document.getElementById('game'),
+    over: document.getElementById('over'),
+  };
+
+  const el = {
+    startBtn: document.getElementById('startBtn'),
+    againBtn: document.getElementById('againBtn'),
+    menuBtn: document.getElementById('menuBtn'),
+    matchTime: document.getElementById('matchTime'),
+    difficulty: document.getElementById('difficulty'),
+    canvas: document.getElementById('canvas'),
+    scoreHome: document.getElementById('scoreHome'),
+    scoreAway: document.getElementById('scoreAway'),
+    timer: document.getElementById('timer'),
+    announce: document.getElementById('announce'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultScore: document.getElementById('resultScore'),
+  };
+
+  let game = null;
+  let lastOpts = null;
+  const input = new InputManager();   // مرة واحدة لكل الجلسة
+
+  function show(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  function announce(text, color) {
+    el.announce.textContent = text;
+    el.announce.style.color = color || '#ffffff';
+    el.announce.classList.remove('show');
+    void el.announce.offsetWidth;   // إعادة تشغيل الأنيميشن
+    el.announce.classList.add('show');
+  }
+
+  function startGame(opts) {
+    lastOpts = opts;
+    if (game) game.stop();
+
+    el.scoreHome.textContent = '0';
+    el.scoreAway.textContent = '0';
+    el.timer.textContent = Utils.formatTime(opts.matchTime);
+    el.timer.classList.remove('warning');
+
+    game = new Game(el.canvas, {
+      matchTime: opts.matchTime,
+      difficulty: opts.difficulty,
+      input: input,
+      onGoal: (h, a) => {
+        el.scoreHome.textContent = h;
+        el.scoreAway.textContent = a;
+      },
+      onTimer: (sec) => {
+        el.timer.textContent = Utils.formatTime(sec);
+        if (sec <= 10) el.timer.classList.add('warning');
+      },
+      onAnnounce: (text, color) => announce(text, color),
+      onEnd: (result, h, a) => endGame(result, h, a),
+    });
+
+    show('game');
+    game.start();
+    announce('ابدأ! 🚗💨', '#ffd23f');
+  }
+
+  function endGame(result, h, a) {
+    const titles = {
+      win:  { t: '🏆 فزت!', c: '#2ea8ff' },
+      lose: { t: '😔 خسرت', c: '#ff5a5a' },
+      draw: { t: '🤝 تعادل', c: '#ffd23f' },
+    };
+    const info = titles[result];
+    el.resultTitle.textContent = info.t;
+    el.resultTitle.style.color = info.c;
+    el.resultTitle.style.webkitTextFillColor = info.c;
+    el.resultScore.textContent = `النتيجة النهائية:  أنت ${h}  —  ${a} الخصم`;
+    show('over');
+  }
+
+  // -------- ربط الأزرار --------
+  el.startBtn.addEventListener('click', () => {
+    startGame({
+      matchTime: parseInt(el.matchTime.value, 10),
+      difficulty: el.difficulty.value,
+    });
+  });
+
+  el.againBtn.addEventListener('click', () => startGame(lastOpts));
+  el.menuBtn.addEventListener('click', () => {
+    if (game) game.stop();
+    show('menu');
+  });
+
+  // ابدأ من القائمة
+  show('menu');
+})();
+
+  </script>
+</body>
+</html>
