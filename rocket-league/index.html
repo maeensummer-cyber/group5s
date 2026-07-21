@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>روكت ليق — Rocket League 2D</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- شاشة البداية -->
+    <div id="menu" class="screen active">
+      <div class="menu-card">
+        <h1 class="logo">ROCKET <span>LEAGUE</span></h1>
+        <p class="tagline">كرة قدم بالسيارات — اضرب الكرة وسجّل!</p>
+
+        <div class="settings">
+          <label class="setting">
+            <span>مدة المباراة</span>
+            <select id="matchTime">
+              <option value="120">2 دقيقة</option>
+              <option value="180">3 دقائق</option>
+              <option value="300" selected>5 دقائق</option>
+              <option value="420">7 دقائق</option>
+              <option value="600">10 دقائق</option>
+            </select>
+          </label>
+
+          <label class="setting">
+            <span>صعوبة الخصم</span>
+            <select id="difficulty">
+              <option value="easy">سهل</option>
+              <option value="normal" selected>عادي</option>
+              <option value="hard">صعب</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="startBtn" class="btn btn-primary">ابدأ اللعب</button>
+
+        <div class="controls-help">
+          <h3>التحكم</h3>
+          <ul>
+            <li><b>A / D</b> أو الأسهم — تحرّك يمين/يسار</li>
+            <li><b>W</b> / <b>مسافة</b> — قفز (اضغط مرتين للطيران)</li>
+            <li><b>Shift</b> — بوست 🚀</li>
+          </ul>
+        </div>
+
+        <p class="credits">إعداد الطلاب: <b>أحمد بانخر</b> و <b>أنس بالخير</b></p>
+      </div>
+    </div>
+
+    <!-- شاشة اللعب -->
+    <div id="game" class="screen">
+      <div class="hud">
+        <div class="score-box home">
+          <span class="team-name">أنت</span>
+          <span id="scoreHome" class="score">0</span>
+        </div>
+        <div class="timer-box">
+          <span id="timer" class="timer">5:00</span>
+          <span class="timer-label">الوقت المتبقي</span>
+        </div>
+        <div class="score-box away">
+          <span class="team-name">الخصم</span>
+          <span id="scoreAway" class="score">0</span>
+        </div>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div id="announce" class="announce"></div>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="over" class="screen">
+      <div class="menu-card">
+        <h1 id="resultTitle" class="logo">انتهت المباراة</h1>
+        <p id="resultScore" class="tagline"></p>
+        <button id="againBtn" class="btn btn-primary">العب مرة ثانية</button>
+        <button id="menuBtn" class="btn">القائمة الرئيسية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الوحدات (modules) -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/ball.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
